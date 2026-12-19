@@ -66,7 +66,7 @@ Flutter: `Container(decoration: I4U3D.card())`, hero үшін `I4U3D.card(glow: 
 | Отчёт жолы | Видео → конспект → тест | атауы 13/w500 `#7FC49A`, прогресс 11.5, уақыт 10.5 | `.rt-row` |
 | Хабарлама | Пуш тізімі | padding 18, атауы 15/w600 | `.spush` |
 
-**Сабақ түрі иконкасы:** видео ▷ `#4FB1BA` (SVG), тест `help_outline` `#5CB36D`, апталық сынақ `calendar_month` `#A05AD8`, бекіту тест `grid_on` `#E0604A`.
+**Сабақ түрі иконкасы:** видео ▷ `#4FB1BA` (SVG), оқу `menu_book` `#D4A24C`, тест `help_outline` `#5CB36D`, апталық сынақ `calendar_month` `#A05AD8`, бекіту тест `grid_on` `#E0604A`.
 
 ---
 

@@ -9,16 +9,16 @@
     { out: "how_to_reg", fill: "how_to_reg", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Зачисление" },
   ];
   const NAV_STUDENT = [
-    { out: "home", fill: "home", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Главная" },
-    { out: "newspaper", fill: "newspaper", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Новости" },
-    { out: "groups", fill: "groups", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Группы" },
-    { out: "menu_book", fill: "menu_book", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Мои курсы" },
+    { out: "home", fill: "home", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Басты бет" },
+    { out: "newspaper", fill: "newspaper", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Жаңалықтар" },
+    { out: "groups", fill: "groups", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Топтар" },
+    { out: "menu_book", fill: "menu_book", outClass: "material-icons-outlined", fillClass: "material-icons-round", label: "Менің курстарым" },
   ];
   const CHIPS_STAFF = ["Главная", "Новости", "Группы", "Зачисление"];
-  const CHIPS_STUDENT = ["Главная", "Новости", "Группы", "Мои курсы"];
+  const CHIPS_STUDENT = ["Басты бет", "Жаңалықтар", "Топтар", "Менің курстарым"];
 
   const state = {
-    mode: "staff",
+    mode: "student",
     tab: 0,
     expandedGroupId: null,
     efirDate: new Date(2026, 9, 3),
@@ -28,15 +28,225 @@
     periodEnd: null,
     searchStudents: "",
     searchEnroll: "",
-    lang: "ru",
+    lang: "kk",
     darkTheme: true,
-    courseSeg: "courses",
-    schedPeriod: "day",
+    courseSeg: "schedule",
+    schedPeriod: "week",
+    schedFilter: "week",
     staffRole: "curator",
     trainerOpen: {},
     navStack: [],
     svc: { id: "", tab: "ent" },
+    shopTab: "titles",
+    liveDebug: false,
   };
+
+  /* —— Скриншот беттері: негізгі табтар мен сервистер —— */
+  const LIVE = {
+    home: "assets/live/home.jpg",
+    homeFull: "assets/live/home_full.jpg",
+    staffHome: "assets/live/staff_home.jpg",
+    news: "assets/live/news.png",
+    groups: "assets/live/groups.png",
+    courses: "assets/live/courses.png",
+    coursesWeek: "assets/live/courses_week.png",
+    coursesMonth: "assets/live/courses_month.png",
+    profile: "assets/live/profile.jpg",
+    subjects: "assets/live/subjects.png",
+    trainer: "assets/live/trainer.png",
+    analytics: "assets/live/analytics_week.png",
+    analytics2: "assets/live/analytics.png",
+    analyticsScore: "assets/live/analytics_score.png",
+    shopTitles: "assets/live/shop_titles.png",
+    shopThemes: "assets/live/shop_themes.png",
+    shopGifts: "assets/live/shop_gifts.jpg",
+    shopInv: "assets/live/shop_inv.png",
+    shopFrames: "assets/live/shop_frames.png",
+    tournaments: "assets/live/tournaments.png",
+    tournamentDetail: "assets/live/tournament_detail.jpg",
+    tournamentTable: "assets/live/tournament_table.png",
+    professions: "assets/live/professions.png",
+    battle: "assets/live/battle_hist.png",
+    lesson: "assets/live/lesson_video.png",
+  };
+  const LIVE_NAV = [
+    { l: 0, t: 89.2, w: 20, h: 9.5, act: "tab:0" },
+    { l: 20, t: 89.2, w: 18, h: 9.5, act: "tab:1" },
+    { l: 40, t: 87.5, w: 20, h: 11, act: "ai" },
+    { l: 60, t: 89.2, w: 18, h: 9.5, act: "tab:2" },
+    { l: 78, t: 89.2, w: 22, h: 9.5, act: "tab:3" },
+  ];
+  const LIVE_HDR = [
+    { l: 48, t: 5.0, w: 22, h: 4.8, act: "coins" },
+    { l: 72, t: 4.8, w: 10, h: 5.2, act: "bell" },
+    { l: 84, t: 4.6, w: 13, h: 5.6, act: "profile" },
+  ];
+  const LIVE_HDR_PLAIN = [
+    { l: 78, t: 4.8, w: 10, h: 5.2, act: "bell" },
+    { l: 88, t: 4.6, w: 10, h: 5.6, act: "profile" },
+  ];
+  const LIVE_BACK = [{ l: 2, t: 4.6, w: 12, h: 5.6, act: "back" }];
+  const HOME_SVCS = [
+    ["subjects", "tests", "trainer"],
+    ["professions", "analytics", "shop"],
+    ["battle", "tournament", "games"],
+  ].flatMap((row, ri) =>
+    row.map((id, ci) => ({
+      l: 5 + ci * 31.5,
+      t: 23.5 + ri * 11.2,
+      w: 29,
+      h: 10.2,
+      act: "svc:" + id,
+    }))
+  );
+
+  function setLiveChrome(on) {
+    $(".app")?.classList.toggle("live-on", !!on);
+    if (!on) $(".app")?.classList.remove("live-ov");
+  }
+  function liveSpotsHtml(spots) {
+    const dbg = state.liveDebug ? " debug" : "";
+    return (spots || [])
+      .map(
+        (s) =>
+          `<button type="button" class="live-hs${dbg}" style="left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%" data-lact="${s.act}" aria-label="${s.act}"></button>`
+      )
+      .join("");
+  }
+  function liveFaceHtml(src, spots) {
+    return `<div class="live-face" style="background-image:url('${src}')">${liveSpotsHtml(spots)}</div>`;
+  }
+  function liveScrollHtml(src, spots, imgHPct) {
+    /* imgHPct — сурет биіктігі телефон биіктігіне қатысты % (home_full ~187) */
+    const h = imgHPct || 100;
+    return `<div class="live-face live-scroll" id="liveScroll">
+      <img class="live-img" src="${src}" alt="" />
+      <div class="live-hs-layer" style="height:${h}%">${liveSpotsHtml(spots)}</div>
+    </div>`;
+  }
+  function bindLiveHs(root = document) {
+    $$("[data-lact]", root).forEach((btn) => {
+      btn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleLiveAct(btn.dataset.lact);
+      };
+    });
+  }
+  function handleLiveAct(act) {
+    if (!act) return;
+    if (act.startsWith("tab:")) return setTab(Number(act.slice(4)));
+    if (act === "profile") return openUserProfile();
+    if (act === "coins" || act === "shop") return openLiveService("shop");
+    if (act === "bell") {
+      state.navStack = [];
+      pushScreen("Уведомления", renderStudentNotifs, () => {
+        MOCK.studentNotifs.forEach((n) => (n.read = true));
+        $("#npOpen")?.addEventListener("click", openNotifPrefs);
+        $$("#screenOverlay [data-push]").forEach((btn) => {
+          btn.onclick = () => openNotif(MOCK.studentNotifs.find((x) => x.id === Number(btn.dataset.push)));
+        });
+      }, { right: `<button type="button" class="appbar-icon-btn" id="npOpen" title="Баптаулар">${icon("tune")}</button>` });
+      return;
+    }
+    if (act === "back") {
+      state.navStack.pop();
+      if (!state.navStack.length) {
+        closeScreen();
+        render();
+      } else paintStack();
+      return;
+    }
+    if (act === "ai") return $("#navFab")?.click();
+    if (act.startsWith("svc:")) return openLiveService(act.slice(4));
+    if (act === "seg:courses") {
+      state.courseSeg = "courses";
+      render();
+      return;
+    }
+    if (act === "seg:schedule") {
+      state.courseSeg = "schedule";
+      render();
+      return;
+    }
+    if (act === "period:week") {
+      state.schedPeriod = "week";
+      state.courseSeg = "schedule";
+      render();
+      return;
+    }
+    if (act === "period:month") {
+      state.schedPeriod = "month";
+      state.courseSeg = "schedule";
+      render();
+      return;
+    }
+    if (act.startsWith("shop:")) {
+      state.shopTab = act.slice(5);
+      openLiveService("shop");
+      return;
+    }
+    if (act === "tour:open") return openLiveService("tournament");
+    if (act === "tour:detail") {
+      openLiveFace(LIVE.tournamentDetail, [...LIVE_BACK, { l: 88, t: 4.6, w: 10, h: 5.6, act: "profile" }]);
+      return;
+    }
+    if (act === "staff:toggle") {
+      state.mode = state.mode === "staff" ? "student" : "staff";
+      document.documentElement.dataset.mode = state.mode;
+      state.tab = 0;
+      closeScreen();
+      render();
+      $$(".chip-mode").forEach((c) => c.classList.toggle("active", c.dataset.mode === state.mode));
+      return;
+    }
+  }
+  function openLiveFace(src, spots) {
+    state.navStack = [{ live: true, src, spots }];
+    paintStack();
+  }
+  function shopLiveSrc() {
+    const t = state.shopTab || "titles";
+    return (
+      {
+        titles: LIVE.shopTitles,
+        themes: LIVE.shopThemes,
+        gifts: LIVE.shopGifts,
+        inv: LIVE.shopInv,
+        frames: LIVE.shopFrames,
+      }[t] || LIVE.shopTitles
+    );
+  }
+  function shopLiveSpots() {
+    const tabs = ["frames", "titles", "themes", "gifts", "inv"];
+    const row = tabs.map((id, i) => ({
+      l: 2 + i * 19.5,
+      t: 11.5,
+      w: 18.5,
+      h: 8,
+      act: "shop:" + id,
+    }));
+    return [...LIVE_BACK, { l: 48, t: 4.8, w: 28, h: 5, act: "coins" }, ...row];
+  }
+  function openLiveService(id) {
+    const titles = {
+      library: "Кітапхана",
+      subjects: "Пәндер",
+      tests: "Тесттер",
+      trainer: "Тренажер",
+      professions: "Мамандық",
+      analytics: "Аналитика",
+      shop: "Дүкен",
+      battle: "Батл",
+      tournament: "Турнирлер",
+      games: "Ойындар",
+    };
+    return openService(id, titles[id] || id);
+  }
+  function tryLiveTab() {
+    /* Live-screenshot режим өшірулі — HTML макет */
+    return null;
+  }
 
   function navConf() {
     return state.mode === "student" ? NAV_STUDENT : NAV_STAFF;
@@ -167,6 +377,8 @@
     el.hidden = true;
     el.className = "screen-overlay";
     el.innerHTML = "";
+    state.navStack = [];
+    $(".app")?.classList.remove("live-ov");
   }
 
   /** Телефон кішірейтілгенде экран координаталарын макет координаталарына аудару */
@@ -840,8 +1052,24 @@
     }
     const el = $("#screenOverlay");
     el.hidden = false;
+    if (page.live) {
+      setLiveChrome(false);
+      $(".app")?.classList.add("live-ov");
+      el.className = "screen-overlay live-face-ov";
+      el.innerHTML = liveFaceHtml(page.src, page.spots);
+      bindLiveHs(el);
+      return;
+    }
+    $(".app")?.classList.remove("live-ov");
     const student = state.mode === "student";
     el.className = `screen-overlay ${page.screenCls || ""}`;
+    let body = "";
+    try {
+      body = page.build();
+    } catch (err) {
+      console.error("paintStack build", err);
+      body = `<div class="empty">Экран ашылмады</div>`;
+    }
     el.innerHTML = `
       ${
         page.bar
@@ -852,7 +1080,7 @@
         ${(typeof page.right === "function" ? page.right() : page.right) || (student ? "" : `<button type="button" class="appbar-profile" id="innerProfile">${icon("person")}</button>`)}
       </div>`
       }
-      <div class="content ${page.cls || ""}">${page.build()}</div>
+      <div class="content ${page.cls || ""}">${body}</div>
       ${page.footer ? page.footer() : ""}`;
     $("#innerBack") && ($("#innerBack").onclick = () => {
       state.navStack.pop();
@@ -862,7 +1090,11 @@
       } else paintStack();
     });
     $("#innerProfile")?.addEventListener("click", openUserProfile);
-    page.after?.();
+    try {
+      page.after?.();
+    } catch (err) {
+      console.error("paintStack after", err);
+    }
   }
 
   function openInner(title, bodyHtml) {
@@ -954,28 +1186,31 @@
         </div>`;
     }
     if (id === "professions") {
-      const isUni = tab === "uni";
       const q = state.svc.q || "";
-      const filter = isUni ? state.svc.region : state.svc.subj;
-      const all = isUni ? MOCK.universities : MOCK.specialities;
-      const rows = all.filter(
-        (r) => matches(q, r.code, r.name) && (!filter || (isUni ? r.city : r.subjects) === filter)
-      );
+      const specs = MOCK.specialities.filter((r) => matches(q, r.code, r.name, r.subjects));
+      const unis = MOCK.universities.filter((r) => matches(q, r.code, r.name, r.city, r.short));
+      const done = MOCK.proforientResult;
       return `
-        <div class="seg-tabs">
-          <button type="button" data-svctab="spec" class="${!isUni ? "on" : ""}">Специальности</button>
-          <button type="button" data-svctab="uni" class="${isUni ? "on" : ""}">ВУЗы</button>
-        </div>
-        <div class="hub-head">
-          <div class="hub-title">${isUni ? "Высшие учебные заведения" : "Специальности"}</div>
-          <div class="hub-sub">Официальные данные · ${rows.length}/${all.length}</div>
-          <div class="prof-tools">
-            <label class="prof-search">${icon("search")}<input id="svcSearch" placeholder="Поиск по коду или названию" value="${q.replace(/"/g, "&quot;")}" /></label>
-            <button type="button" class="prof-drop" id="profFilter"><span>${filter || (isUni ? "Барлық аймақ" : "Барлық пәндер")}</span>${icon("expand_more")}</button>
+        <div class="list-pad pf-page">
+          <button type="button" class="pf-hero" id="openProforient">
+            <span class="pf-hero-glow"></span>
+            <span class="pf-hero-ico">${icon("psychology", "material-icons-outlined")}</span>
+            <span class="pf-hero-body">
+              <b>Профориентациялық тест</b>
+              <small>42 сұрақ · екі нұсқаның бірін таңда · қызығушылығыңды анықта</small>
+              ${done ? `<span class="pf-hero-badge">Нәтиже дайын · ${done.topName}</span>` : `<span class="pf-hero-badge soft">5–7 мин</span>`}
+            </span>
+            <span class="material-icons-round pf-hero-chev">chevron_right</span>
+          </button>
+          <label class="prof-search pf-search">${icon("search")}<input id="svcSearch" placeholder="Мамандық немесе ЖОО іздеу" value="${q.replace(/"/g, "&quot;")}" /></label>
+          <div class="pf-sec">Мамандықтар · ${specs.length}</div>
+          <div class="guide-card prof-list">
+            ${specs.map(specRowHtml).join("") || `<div class="empty">Ничего не найдено</div>`}
           </div>
-        </div>
-        <div class="guide-card prof-list">
-          ${rows.map((r) => (isUni ? uniRowHtml(r) : specRowHtml(r))).join("") || `<div class="empty">Ничего не найдено</div>`}
+          <div class="pf-sec">ЖОО · ${unis.length}</div>
+          <div class="guide-card prof-list">
+            ${unis.map(uniRowHtml).join("") || `<div class="empty">Ничего не найдено</div>`}
+          </div>
         </div>`;
     }
     if (id === "tournament") {
@@ -1268,8 +1503,20 @@
   }
 
   /* —— Тренажёр → Умная практика —— */
+  function practiceBankFor(t, topicTitle) {
+    let bank = MOCK.practice[t.id];
+    if (!bank && MOCK.lessonTests[t.id]) {
+      bank = {
+        topic: topicTitle || t.title,
+        questions: MOCK.lessonTests[t.id].map((q) => ({ ...q, explain: q.explain || "" })),
+      };
+      MOCK.practice[t.id] = bank;
+    }
+    if (!bank) bank = MOCK.practice[10];
+    return bank;
+  }
   function openPractice(t, topicTitle) {
-    const bank = MOCK.practice[t.id];
+    const bank = practiceBankFor(t, topicTitle);
     const P = { i: 0, picked: null, checked: false, correct: 0, answered: 0, done: false };
     const total = bank.questions.length;
     const mastery = () => Math.round((P.correct / total) * 100);
@@ -1410,11 +1657,11 @@
   function loadProbnik() {
     if (!probnikReady) {
       const v = ($('script[src*="js/app.js"]')?.src.split("?v=")[1]) || "1";
-      loadCss("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css");
+      loadCss("vendor/katex/katex.min.css");
       probnikReady = Promise.all([
         loadScript(`js/probnik.js?v=${v}`),
-        loadScript("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js")
-          .then(() => loadScript("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"))
+        loadScript("vendor/katex/katex.min.js")
+          .then(() => loadScript("vendor/katex/auto-render.min.js"))
           .catch(() => null),
       ]);
     }
@@ -1486,167 +1733,10 @@
     return true;
   }
 
-  /* —— ҰБТ нәтижесі сертификаты (I4U бланкі) —— */
-  const CERT_NAMES = {
-    history_kz: ["Қазақстан тарихы", "История Казахстана"],
-    reading_literacy: ["Оқу сауаттылығы", "Грамотность чтения"],
-    math_literacy: ["Математикалық сауаттылық", "Математическая грамотность"],
-    mathematics: ["Математика", "Математика"],
-    physics: ["Физика", "Физика"],
-    informatics: ["Информатика", "Информатика"],
-    geography: ["География", "География"],
-    biology: ["Биология", "Биология"],
-    chemistry: ["Химия", "Химия"],
-    world_history: ["Дүниежүзі тарихы", "Всемирная история"],
-    english: ["Ағылшын тілі", "Английский язык"],
-    law_basics: ["Құқық негіздері", "Основы права"],
-    kazakh_language: ["Қазақ тілі", "Казахский язык"],
-    kazakh_literature: ["Қазақ әдебиеті", "Казахская литература"],
-  };
-  function drawCertificate(d) {
-    const W = 906, H = 1280, S = 2;
-    const cv = document.createElement("canvas");
-    cv.width = W * S;
-    cv.height = H * S;
-    const x = cv.getContext("2d");
-    x.scale(S, S);
-    const blue = "#2d5a8c", ink = "#111";
-    x.fillStyle = "#fff";
-    x.fillRect(0, 0, W, H);
-    x.fillStyle = "#eef4f8";
-    x.fillRect(22, 22, W - 44, H - 44);
-    // толқынды жиек
-    x.strokeStyle = "#6f9cc4";
-    x.lineWidth = 2;
-    const wave = (x0, y0, x1, y1) => {
-      const len = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(len / 6);
-      x.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const t = i / n, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t;
-        const o = Math.sin(i * 1.6) * 3;
-        x0 === x1 ? x.lineTo(px + o, py) : x.lineTo(px, py + o);
-      }
-      x.stroke();
-    };
-    wave(24, 24, W - 24, 24); wave(24, H - 24, W - 24, H - 24); wave(24, 24, 24, H - 24); wave(W - 24, 24, W - 24, H - 24);
-    // логотип
-    x.fillStyle = "#3b3f8f";
-    x.font = "bold 64px Arial";
-    x.fillText("I4U", 70, 108);
-    x.fillStyle = blue;
-    x.font = "bold 17px Times New Roman";
-    x.fillText("I4U.kz Білім беру орталығы", 487, 68);
-    x.fillText("Образовательный центр I4U.kz", 487, 90);
-    const line = (y, x0 = 44, x1 = W - 44) => { x.strokeStyle = "#555"; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke(); };
-    line(137);
-    x.textAlign = "center";
-    x.font = "bold 19px Times New Roman";
-    x.fillText("ТЕСТІЛЕНУШІНІҢ ҰБТ НӘТИЖЕСІ", W / 2, 176);
-    x.fillText("РЕЗУЛЬТАТЫ ЕНТ ТЕСТИРУЕМОГО", W / 2, 197);
-    x.textAlign = "left";
-    x.fillStyle = ink;
-    const field = (label, value, y, lx, w) => {
-      x.font = "bold 17px Times New Roman";
-      x.fillText(label, 46, y);
-      x.font = "17px Arial";
-      x.fillText(value, lx + 4, y - 3);
-      line(y + 4, lx, lx + w);
-    };
-    field("Номер телефона", d.phone, 245, 186, 220);
-    field("Группы", d.group, 276, 120, 220);
-    x.font = "bold 22px Arial";
-    x.textAlign = "center";
-    x.fillText(d.name, W / 2, 316);
-    x.textAlign = "left";
-    line(327);
-    x.font = "italic 13px Times New Roman";
-    x.textAlign = "center";
-    x.fillText("Т.А.Ә. бар болған жағдайда/Ф.И.О. при его наличии", W / 2, 342);
-    x.textAlign = "left";
-    x.font = "17px Times New Roman";
-    x.fillText("ҰБТ тапсырған мерзімі:", 46, 375);
-    x.fillText("Дата сдачи ЕНТ:", 46, 399);
-    x.font = "17px Arial";
-    x.fillText(d.date, 236, 372);
-    line(378, 230, 376);
-    x.font = "17px Times New Roman";
-    x.fillText("ҰБТ тапсыру тілі:", 46, 432);
-    x.fillText("Язык сдачи ЕНТ:", 46, 456);
-    x.font = "16px Arial";
-    x.fillText(d.lang, 192, 429);
-    line(437, 186, 420);
-    // кесте
-    const tx = 46, ty = 482, tw = W - 92, c1 = 42, c2 = 498, rh = 43;
-    const rows = [...d.rows].sort((a, b) => ["history_kz", "reading_literacy", "math_literacy"].indexOf(a.key) - ["history_kz", "reading_literacy", "math_literacy"].indexOf(b.key));
-    const order = ["history_kz", "reading_literacy", "math_literacy"];
-    const sorted = [...rows.filter((r) => order.includes(r.key)).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)), ...rows.filter((r) => !order.includes(r.key))];
-    x.strokeStyle = "#222";
-    x.lineWidth = 1;
-    x.strokeRect(tx, ty, tw, 28 + sorted.length * rh + 43 + 34);
-    x.fillStyle = blue;
-    x.font = "bold 13px Times New Roman";
-    x.textAlign = "center";
-    x.fillText("№", tx + c1 / 2, ty + 18);
-    x.fillText("Пәндер атауы/Наименование предметов", tx + c1 + c2 / 2, ty + 18);
-    x.fillText("Жинаған балдары/Набранные баллы", tx + c1 + c2 + (tw - c1 - c2) / 2, ty + 18);
-    const hl = (y) => { x.beginPath(); x.moveTo(tx, y); x.lineTo(tx + tw, y); x.stroke(); };
-    const vl = (xx, y0, y1) => { x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx, y1); x.stroke(); };
-    hl(ty + 28);
-    sorted.forEach((r, i) => {
-      const y = ty + 28 + i * rh;
-      const [kz, ru] = CERT_NAMES[r.key] || [r.key, r.key];
-      x.fillStyle = ink;
-      x.textAlign = "center";
-      x.font = "15px Times New Roman";
-      x.fillText(String(i + 1), tx + c1 / 2, y + 27);
-      x.textAlign = "left";
-      x.font = "14px Times New Roman";
-      x.fillText(kz, tx + c1 + 4, y + 16);
-      x.fillText(ru, tx + c1 + 4, y + 37);
-      x.setLineDash([3, 3]);
-      x.beginPath(); x.moveTo(tx + c1, y + 21); x.lineTo(tx + c1 + c2, y + 21); x.stroke();
-      x.setLineDash([]);
-      x.textAlign = "center";
-      x.font = "bold 20px Arial";
-      x.fillText(String(r.score), tx + c1 + c2 + (tw - c1 - c2) / 2, y + 29);
-      hl(y + rh);
-    });
-    const yEnd = ty + 28 + sorted.length * rh;
-    vl(tx + c1, ty, yEnd);
-    vl(tx + c1 + c2, ty, yEnd + 43);
-    x.lineWidth = 2;
-    hl(yEnd);
-    x.lineWidth = 1;
-    x.fillStyle = blue;
-    x.textAlign = "right";
-    x.font = "bold 14px Times New Roman";
-    x.fillText("Барлығы/Итого", tx + c1 + c2 - 2, yEnd + 27);
-    x.fillStyle = ink;
-    x.textAlign = "center";
-    x.font = "bold 22px Arial";
-    x.fillText(String(d.total), tx + c1 + c2 + (tw - c1 - c2) / 2, yEnd + 30);
-    hl(yEnd + 43);
-    x.font = "13px Times New Roman";
-    x.fillText("мүмкін болған", 600, yEnd + 60);
-    x.fillText("из возможных", 600, yEnd + 74);
-    x.font = "14px Times New Roman";
-    x.fillText("140", 718, yEnd + 66);
-    x.font = "13px Times New Roman";
-    x.fillText("балдан", 800, yEnd + 60);
-    x.fillText("баллов", 800, yEnd + 74);
-    x.textAlign = "left";
-    x.font = "13px Times New Roman";
-    const fy = yEnd + 100;
-    x.fillText("Білім беру гранттарын беру конкурсына қатысу үшін жарамсыз", 46, fy);
-    x.fillText("Не действителен для участия в конкурсе по присуждению образовательных грантов", 46, fy + 18);
-    x.font = "bold 13px Times New Roman";
-    x.fillText("Ресми сертификат болып табылмайды", 50, fy + 70);
-    x.fillText("Не является официальным сертификатом", 50, fy + 86);
-    line(fy + 150);
-    return cv;
-  }
-  function openCertificate(d) {
-    const url = drawCertificate(d).toDataURL("image/png");
+  /* Сертификат үлгісі: js/certificate.js */
+
+  async function openCertificate(d) {
+    const url = (await drawCertificate(d)).toDataURL("image/png");
     pushScreen(
       "Сертификат",
       () => `<div class="cert-view"><img src="${url}" alt="Сертификат" /></div>`,
@@ -1658,8 +1748,8 @@
     );
   }
 
-  function downloadCertificate(d) {
-    const cv = drawCertificate(d);
+  async function downloadCertificate(d) {
+    const cv = await drawCertificate(d);
     cv.toBlob((blob) => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2092,7 +2182,28 @@
       };
       startTournament(T0);
       finishAll(T0);
-      MOCK.tournaments = [T2, T1, T0];
+      /* 2026-11-27 скрин: I4U алғашқы турнир · Қазақстан тарихы · швейцар · 64 оқушы · 1500 */
+      const T10 = {
+        id: 10,
+        title: "🏆 I4U-ДАҒЫ АЛҒАШҚЫ ТУРНИР!",
+        organizer: "Zhorabekov I4U",
+        groups: [g.id],
+        courseId: 13,
+        format: "swiss",
+        rounds_n: 3,
+        module: "Қазақстан Тарихы",
+        topics: ["Турнир «🏆 I4U-ДАҒЫ АЛҒАШҚЫ ТУРНИР!» · этап 1", "Турнир «🏆 I4U-ДАҒЫ АЛҒАШҚЫ ТУРНИР!» · этап 2", "Турнир «🏆 I4U-ДАҒЫ АЛҒАШҚЫ ТУРНИР!» · этап 3"],
+        regTo: "2026-11-20T23:59",
+        start: "2026-11-21T19:00",
+        stageDays: 2,
+        participants: g.students.slice(),
+        status: "running",
+        prize: 1500,
+        prizePlaces: [500, 400, 300, 200, 100],
+        registeredCount: 64,
+        watchOnly: true,
+      };
+      MOCK.tournaments = [T10, T2, T1, T0];
     }
     return MOCK.tournaments;
   }
@@ -2209,14 +2320,17 @@
 
   const modLabel = (T) => (T.module.split(" · ").length > 1 ? `${T.module.split(" · ").length} модуль` : T.module);
   function tourCard(T, staff = false) {
-    const st = { registration: ["reg", "Тіркелу ашық"], running: ["live", "Өтіп жатыр"], finished: ["done", "Аяқталды"], cancelled: ["off", "Тоқтатылды"] }[T.status];
+    const st = { registration: ["reg", "Тіркелу ашық"], running: ["live", "Өтіп жатыр"], finished: ["done", "Аяқталды"], cancelled: ["off", "Тоқтатылды"] }[T.status] || ["reg", T.status || ""];
     const cur = T.rounds?.[T.rounds.length - 1];
+    const fmt = T_FORMATS[T.format]?.name || "Турнир";
+    const nPeople = T.registeredCount || T.participants?.length || 0;
     let line;
-    if (T.status === "registration") line = `${icon("event", "material-icons-outlined")}${countdown(T.start) ? `Басталуына ${countdown(T.start)}` : `Тіркелу ${fmtDT(T.regTo)} дейін`} · ${T.participants.length} тіркелді`;
-    else if (T.status === "running" && T.standings) line = `${icon("bolt")}${T_FORMATS[T.format].name} · ${T.standings.length} қатысушы`;
-    else if (T.status === "running") line = `${icon("bolt")}${stageName(cur.length)} · ${staff ? `${cur.filter((m) => m.w).length}/${cur.length} жекпе-жек өтті` : myMatch(T) ? "сенің кезегің!" : "жұптар ойнап жатыр"}`;
+    if (T.status === "registration") line = `${icon("event", "material-icons-outlined")}${countdown(T.start) ? `Басталуына ${countdown(T.start)}` : `Тіркелу ${fmtDT(T.regTo)} дейін`} · ${(T.participants?.length || 0)} тіркелді`;
+    else if (T.status === "running" && T.standings) line = `${icon("bolt")}${fmt} · ${T.standings.length} қатысушы`;
+    else if (T.status === "running" && cur?.length) line = `${icon("bolt")}${stageName(cur.length)} · ${staff ? `${cur.filter((m) => m.w).length}/${cur.length} жекпе-жек өтті` : myMatch(T) ? "сенің кезегің!" : "жұптар ойнап жатыр"}`;
+    else if (T.status === "running") line = `${icon("bolt")}${fmt} · ${nPeople} қатысушы`;
     else if (T.status === "cancelled") line = `${icon("block", "material-icons-outlined")}Куратор тоқтатты · ${fmtDT(T.start)}`;
-    else line = `${icon("emoji_events", "material-icons-outlined")}Чемпион: ${T.champion?.me ? "Сен" : T.champion?.name} · ${fmtDT(T.start)}`;
+    else line = `${icon("emoji_events", "material-icons-outlined")}Чемпион: ${T.champion?.me ? "Сен" : T.champion?.name || "—"} · ${fmtDT(T.start)}`;
     return `
       <button type="button" class="t3-card ${T.banners?.length ? "has-ban" : ""}" data-tour="${T.id}">
         ${T.banners?.length ? `<span class="t3-ban ${T.status === "cancelled" ? "off" : ""}" style="background-image:url(${T.banners[0]})"></span>` : `<img class="t3-ico ${T.status === "cancelled" ? "off" : ""}" src="assets/tournament/belt_icon.png" alt="" />`}
@@ -2328,8 +2442,19 @@
             <div class="t3-info"><span>${icon("groups", "material-icons-outlined")}Қатысатын топтар</span><b>${groups}</b></div>
             ${T.module.split(" · ").length > 1 ? `<div class="t3-info col"><span>${icon("menu_book", "material-icons-outlined")}Модульдер · ${T.module.split(" · ").length}</span><div class="t3-chips">${T.module.split(" · ").map((m) => `<i>${m}</i>`).join("")}</div></div>` : `<div class="t3-info"><span>${icon("menu_book", "material-icons-outlined")}Модуль</span><b>${T.module}</b></div>`}
             <div class="t3-info col"><span>${icon("label", "material-icons-outlined")}Тақырыптар</span><div class="t3-chips">${T.topics.map((t) => `<i>${t}</i>`).join("")}</div></div>
-            <div class="t3-info"><span>${icon("how_to_reg", "material-icons-outlined")}Тіркелгендер</span><b>${T.participants.length} оқушы</b></div>
+            <div class="t3-info"><span>${icon("person_add", "material-icons-outlined")}Тіркелгендер</span><b>${T.registeredCount || T.participants.length} оқушы</b></div>
           </div>
+          ${
+            T.prize
+              ? `<div class="t3-panel">
+            <div class="t3-info"><span>Жүлде қоры</span><b>${T.prize} ${COIN}</b></div>
+            ${(T.prizePlaces || [Math.round(T.prize / 3), Math.round(T.prize / 4), Math.round(T.prize / 5)])
+              .slice(0, 3)
+              .map((c, i) => `<div class="t3-info"><span>${icon("military_tech", "material-icons-outlined")}${i + 1}-орын${i === 0 ? " · чемпион" : ""}</span><b>${c} ${COIN}</b></div>`)
+              .join("")}
+          </div>`
+              : ""
+          }
           <div class="t3-panel">
             <div class="ga-ctitle">Кесте</div>
             <div class="t3-tl">
@@ -3418,11 +3543,11 @@
     if (isStaffShop()) return (MOCK.staffWallet ||= { coins: 2380, earned: 5120, owned: [], counts: { g_bonus: 1 }, equip: {}, bonusPool: 0, log: [{ t: "Апталық отчёт уақытында (5 оқушы)", c: 20, d: "04.10" }, { t: "Топ белсенділігі 84%", c: 50, d: "03.10" }, { t: "Турнир ұйымдастыру: Қыркүйек кубогы", c: 30, d: "18.09" }] });
     if (!MOCK.wallet)
       MOCK.wallet = {
-        coins: 1240,
+        coins: 125,
         earned: 3480,
-        owned: ["frame_gold"],
+        owned: ["frame_gold", "title_star"],
         counts: { hint5: 1, freeze: 1 },
-        equip: { frame: "frame_gold" },
+        equip: { frame: "frame_gold", title: "title_star" },
         log: [
           { t: "Апталық сынақ (11 - апта)", c: 20, d: "03.10" },
           { t: "Сабақ тесті: Жаңа Заман ұғымы", c: 10, d: "02.10" },
@@ -3991,12 +4116,11 @@
       const st = MOCK.groups[0].students;
       const me = TOUR_ME();
       MOCK.games = {
-        bc: { wins: 0, losses: 0, today: 0 },
+        bc: { wins: 6, losses: 8, today: 0 },
         hang: {
-          incoming: [
-            { id: 1, from: st[1], word: "ТАРИХ", hint: "Өткен оқиғаларды зерттейтін ғылым", cat: "Тарих" },
-            { id: 2, from: st[4], word: "ФОТОСИНТЕЗ", hint: "Өсімдік жарықпен қорек жасайды", cat: "Биология" },
-          ],
+          wins: 8,
+          losses: 1,
+          incoming: [],
           sent: [{ to: st[2].name, word: "ХАНДЫҚ", status: "шешті · 2 қате" }],
           today: 0,
         },
@@ -4033,7 +4157,7 @@
             <button type="button" class="gm-card" style="--c:${g.color}" data-game="${g.id}">
               <span class="sh-med" style="--c:${g.color}">${icon(g.icon)}</span>
               <span class="gm-c"><b>${g.name}</b><small>${g.desc}</small>
-                <i>${g.id === "bc" ? `Жеңіс ${G.bc.wins} · Жеңіліс ${G.bc.losses}` : g.id === "mafia" ? `${live.length} кеш · тіркелу ашық` : `${G.hang.incoming.length} сөз сені күтіп тұр`}</i></span>
+                <i>${g.id === "bc" ? `Жеңіс ${G.bc.wins} · Жеңіліс ${G.bc.losses}` : g.id === "mafia" ? `${live.length} кеш · тіркелу ашық` : `${G.hang.incoming.length} сөз сені күтіп тұр · Жеңіс ${G.hang.wins || 0} · Жеңіліс ${G.hang.losses || 0}`}</i></span>
               ${icon("chevron_right")}
             </button>`).join("")}
           <div class="t3-note">${icon("savings", "material-icons-outlined")}<span>Жеңіске монета: Бұқа мен сиыр +10 · Дар ағашы +5 · Мафияда команда жеңсе +20. Әр ойыннан күніне ең көбі 3 рет.</span></div>
@@ -4956,6 +5080,564 @@
     });
   }
 
+  /* —— Кітапхана v2: фокус-таймер, прогресс, толық дизайн —— */
+  const LIB = (MOCK.lib = MOCK.lib || {
+    streak: 3,
+    minutesWeek: 47,
+    pagesDone: 12,
+    done: {}, // key -> true
+    lastTimer: 25,
+  });
+  const LIB_TIMERS = [15, 25, 40];
+
+  function libFmt(sec) {
+    const m = Math.floor(Math.max(0, sec) / 60);
+    const s = Math.floor(Math.max(0, sec) % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  function libKey(c, si, pi) {
+    return `${c.id}:${si}:${pi}`;
+  }
+  function libModProgress(c, si) {
+    const paras = libraryParagraphs(MOCK.courseContent[c.id].sections[si]);
+    if (!paras.length) return { done: 0, total: 0, pct: 0 };
+    const done = paras.filter((_, i) => LIB.done[libKey(c, si, i)]).length;
+    return { done, total: paras.length, pct: Math.round((done / paras.length) * 100) };
+  }
+  function libCourseProgress(c) {
+    const cc = MOCK.courseContent[c.id];
+    if (!cc?.sections?.length) return { done: 0, total: 0, pct: 0, mods: 0 };
+    let done = 0,
+      total = 0;
+    cc.sections.forEach((_, si) => {
+      const p = libModProgress(c, si);
+      done += p.done;
+      total += p.total;
+    });
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0, mods: cc.sections.length };
+  }
+
+  function libraryParagraphs(section) {
+    const paras = [];
+    (section.items || [])
+      .filter((x) => x.startsWith("r:"))
+      .forEach((raw) => {
+        const title = raw.slice(2);
+        const r = MOCK.readingLessons && MOCK.readingLessons[title];
+        if (r?.images?.length) {
+          r.images.forEach((src, i) =>
+            paras.push({
+              key: `${title}#p${i}`,
+              title: `Бет ${i + 1}`,
+              sub: title,
+              kind: "page",
+              readingTitle: title,
+              pageIndex: i,
+              image: src,
+              book: r.book,
+              pages: r.pages,
+            })
+          );
+        } else if (r?.paragraphs?.length) {
+          r.paragraphs.forEach((text, i) =>
+            paras.push({
+              key: `${title}#t${i}`,
+              title: `§ ${i + 1}`,
+              sub: text.length > 90 ? `${text.slice(0, 90)}…` : text,
+              kind: "text",
+              readingTitle: title,
+              paraIndex: i,
+              text,
+              book: r.book,
+              pages: r.pages,
+            })
+          );
+        } else {
+          paras.push({ key: title, title, sub: "Кітап тарауы", kind: "chapter", readingTitle: title });
+        }
+      });
+    if (!paras.length) {
+      (section.items || [])
+        .filter((x) => x.startsWith("v:"))
+        .forEach((raw) => {
+          const title = raw.slice(2);
+          paras.push({ key: raw, title, sub: "Сабақ тақырыбы", kind: "topic", topic: title });
+        });
+    }
+    return paras;
+  }
+
+  function openLibrary() {
+    const build = () => {
+      const courses = MOCK.myCourses;
+      const withBooks = courses.filter((c) => (MOCK.courseContent[c.id]?.sections || []).some((s) => s.items.some((x) => x.startsWith("r:"))));
+      return `
+        <div class="libv2">
+          <div class="libv2-hero">
+            <span class="libv2-hero-glow"></span>
+            <div class="libv2-hero-top">
+              <span class="libv2-kicker">${icon("auto_stories", "material-icons-outlined")} Фокус оқу</span>
+              <span class="libv2-streak">${icon("local_fire_department")} ${LIB.streak} күн</span>
+            </div>
+            <h2>Кітапхана</h2>
+            <p>Таймер қойып оқы, модульді жауып, сол тақырыппен тренажерге өт.</p>
+            <div class="libv2-stats">
+              <div><b>${LIB.minutesWeek}</b><small>мин / апта</small></div>
+              <div><b>${LIB.pagesDone}</b><small>бет оқылды</small></div>
+              <div><b>${withBooks.length}</b><small>кітап пән</small></div>
+            </div>
+          </div>
+          <div class="libv2-sec">Кітап сөресі</div>
+          <div class="libv2-shelf">
+            <div class="libv2-books">
+              ${courses
+                .map((c, i) => {
+                  const pr = libCourseProgress(c);
+                  const reads = (MOCK.courseContent[c.id]?.sections || []).reduce((n, s) => n + s.items.filter((x) => x.startsWith("r:")).length, 0);
+                  const tilt = ((i % 3) - 1) * 2.5;
+                  return `
+                  <button type="button" class="libv2-book" data-lib-course="${c.id}" style="--book:${c.poster?.bg || "#2a3647"};--tilt:${tilt}deg">
+                    <span class="libv2-book-spine"></span>
+                    <span class="libv2-book-face">
+                      <span class="libv2-book-band">i4U · ҰБТ</span>
+                      ${c.poster?.img ? `<img src="${c.poster.img}" alt="" />` : ""}
+                      <b>${c.title}</b>
+                      <small>${reads ? `${reads} тарау` : `${pr.mods} модуль`}${pr.pct ? ` · ${pr.pct}%` : ""}</small>
+                    </span>
+                    <span class="libv2-book-pages"></span>
+                  </button>`;
+                })
+                .join("")}
+            </div>
+            <div class="libv2-shelf-board"><i></i></div>
+          </div>
+        </div>`;
+    };
+    pushScreen("Кітапхана", build, () => {
+      $$("[data-lib-course]").forEach((b) => {
+        b.onclick = () => {
+          const c = MOCK.myCourses.find((x) => x.id === Number(b.dataset.libCourse));
+          if (c) openLibraryCourse(c);
+        };
+      });
+    }, { screenCls: "lib-screen", cls: "lib-content" });
+  }
+
+  function openLibraryCourse(c) {
+    const cc = MOCK.courseContent[c.id];
+    const pr = libCourseProgress(c);
+    const build = () => {
+      if (!cc?.sections?.length) return `<div class="empty">Бұл курста әзірге кітап жоқ</div>`;
+      return `
+        <div class="libv2">
+          <div class="libv2-course-head" style="--acc:${cc.accent || "#3567b0"}">
+            <div class="libv2-course-poster">${posterHtml(c.poster)}</div>
+            <div>
+              <b>${c.title}</b>
+              <small>${pr.done}/${pr.total || "—"} параграф · ${pr.pct}%</small>
+              <div class="libv2-mini tall"><i style="width:${pr.pct}%"></i></div>
+            </div>
+          </div>
+          <div class="libv2-sec">Модульдер</div>
+          ${cc.sections
+            .map((sec, si) => {
+              const mp = libModProgress(c, si);
+              const n = libraryParagraphs(sec).length;
+              return `
+              <button type="button" class="libv2-mod" data-lib-mod="${si}">
+                <span class="libv2-mod-num">${cc.numbered ? si + 1 : "§"}</span>
+                <span class="libv2-mod-txt">
+                  <b>${sec.title}</b>
+                  <small>${n} параграф · ${mp.pct}% оқылды</small>
+                  <div class="libv2-mini"><i style="width:${mp.pct}%"></i></div>
+                </span>
+                <span class="libv2-mod-go">${mp.pct === 100 ? icon("check_circle") : icon("chevron_right")}</span>
+              </button>`;
+            })
+            .join("")}
+        </div>`;
+    };
+    pushScreen(c.title, build, () => {
+      $$("[data-lib-mod]").forEach((b) => {
+        b.onclick = () => openLibraryModule(c, Number(b.dataset.libMod));
+      });
+    }, { screenCls: "lib-screen", cls: "lib-content" });
+  }
+
+  function openLibraryModule(c, si) {
+    const cc = MOCK.courseContent[c.id];
+    const sec = cc.sections[si];
+    const paras = libraryParagraphs(sec);
+    const mp = libModProgress(c, si);
+    const timerMin = LIB.lastTimer || 25;
+    const build = () => `
+      <div class="libv2">
+        <div class="libv2-mod-hero">
+          <div class="libv2-mod-hero-top">
+            <span>${cc.numbered ? `${si + 1}-модуль` : "Модуль"}</span>
+            <span>${mp.done}/${mp.total || 0}</span>
+          </div>
+          <h2>${sec.title}</h2>
+          <div class="libv2-mini tall"><i style="width:${mp.pct}%"></i></div>
+          <div class="libv2-timer-box">
+            <span class="libv2-timer-lab">${icon("timer", "material-icons-outlined")} Фокус таймер</span>
+            <div class="libv2-timer-picks">
+              ${LIB_TIMERS.map((m) => `<button type="button" class="libv2-chip ${timerMin === m ? "on" : ""}" data-lib-timer="${m}">${m} мин</button>`).join("")}
+            </div>
+            <small>Оқу сессиясын бастамас бұрын уақытты таңда</small>
+          </div>
+        </div>
+        <div class="libv2-sec">Параграфтар</div>
+        ${
+          paras.length
+            ? paras
+                .map((p, i) => {
+                  const ok = !!LIB.done[libKey(c, si, i)];
+                  return `
+          <button type="button" class="libv2-para ${ok ? "done" : ""}" data-lib-para="${i}">
+            <span class="libv2-para-ico">${ok ? icon("check") : p.kind === "page" ? icon("menu_book", "material-icons-outlined") : icon("notes", "material-icons-outlined")}</span>
+            <span class="libv2-mod-txt">
+              <b>${p.title}</b>
+              <small>${p.sub || ""}</small>
+            </span>
+            ${icon("play_arrow")}
+          </button>`;
+                })
+                .join("")
+            : `<div class="empty">Параграфтар жоқ</div>`
+        }
+        <button type="button" class="libv2-train" id="libToTrainer">
+          <span>${icon("track_changes")}</span>
+          <span><b>Тестке өту</b><small>Тренажер · ${sec.title}</small></span>
+          ${icon("chevron_right")}
+        </button>
+      </div>`;
+    pushScreen(sec.title, build, () => {
+      $$("[data-lib-timer]").forEach((b) => {
+        b.onclick = () => {
+          LIB.lastTimer = Number(b.dataset.libTimer);
+          paintStack();
+        };
+      });
+      $$("[data-lib-para]").forEach((b) => {
+        b.onclick = () => openLibrarySession(c, si, Number(b.dataset.libPara), LIB.lastTimer || 25);
+      });
+      $("#libToTrainer").onclick = () => openLibraryTrainer(c, sec.title);
+    }, { screenCls: "lib-screen", cls: "lib-content" });
+  }
+
+  function openLibrarySession(c, si, pi, minutes) {
+    const sec = MOCK.courseContent[c.id].sections[si];
+    const paras = libraryParagraphs(sec);
+    const p = paras[pi];
+    if (!p) return;
+    if (p.kind === "topic") return openLibraryTrainer(c, p.topic || p.title);
+
+    const S = {
+      left: Math.max(1, minutes) * 60,
+      total: Math.max(1, minutes) * 60,
+      running: true,
+      pct: LIB.done[libKey(c, si, pi)] ? 100 : 0,
+      read: !!LIB.done[libKey(c, si, pi)],
+      timer: null,
+      spent: 0,
+    };
+    const bodyHtml = () => {
+      if (p.kind === "page" || (p.readingTitle && MOCK.readingLessons?.[p.readingTitle]?.images)) {
+        const imgs =
+          p.kind === "page"
+            ? [p.image]
+            : MOCK.readingLessons[p.readingTitle].images;
+        // бір беттен бастап толық тарауды көрсету
+        const all = MOCK.readingLessons?.[p.readingTitle]?.images;
+        const list = all && p.kind === "page" ? all : imgs;
+        const start = p.pageIndex || 0;
+        return `<div class="rd-pages">${list
+          .map(
+            (src, n) => `
+          <figure class="rd-page ${n < start ? "dim" : ""}">
+            <img src="${src}" alt="Бет ${n + 1}" loading="${n < start + 2 ? "eager" : "lazy"}" />
+            <figcaption>${n + 1} / ${list.length}</figcaption>
+          </figure>`
+          )
+          .join("")}</div>`;
+      }
+      if (p.kind === "text" || p.text) {
+        const texts = MOCK.readingLessons?.[p.readingTitle]?.paragraphs || [p.text];
+        return `<h2 class="rd-title">${p.readingTitle || p.title}</h2>${texts.map((t) => `<p class="rd-p">${t}</p>`).join("")}`;
+      }
+      return `<div class="empty">Мәтін жоқ</div>`;
+    };
+    const canPass = () => S.read || (S.pct >= 88 && S.spent >= 12);
+    const build = () => `
+      <div class="lib-session" id="libSession">
+        <div class="lib-session-bar">
+          <div class="lib-session-timer ${S.left <= 60 ? "low" : ""} ${!S.running ? "paused" : ""}">
+            <button type="button" id="libTimerToggle">${icon(S.running ? "pause" : "play_arrow")}</button>
+            <div>
+              <b id="libTimerVal">${libFmt(S.left)}</b>
+              <small>фокус · ${minutes} мин</small>
+            </div>
+            <div class="lib-session-ring"><i id="libTimerRing" style="--p:${Math.round(((S.total - S.left) / S.total) * 100)}%"></i></div>
+          </div>
+          <div class="lib-session-read">
+            <span id="libReadPct">${Math.round(S.pct)}%</span>
+            <div class="libv2-mini"><i id="libReadBar" style="width:${S.pct}%"></i></div>
+          </div>
+        </div>
+        <div class="lib-session-meta">
+          <b>${p.title}</b>
+          <small>${p.book || c.title}${p.pages ? ` · ${p.pages}` : ""} · ${sec.title}</small>
+        </div>
+        <div class="lib-session-body" id="libBody">${bodyHtml()}</div>
+        <div class="lib-session-end" id="libEnd">${canPass() ? "✓ Оқу аяқталды — тестке өтуге болады" : "Соңына дейін оқыңыз"}</div>
+      </div>`;
+    const footer = () => `
+      <div class="sticky-foot pf-foot">
+        <button type="button" class="pf-nav" id="libDoneMark" title="Оқылды">${icon("check")}</button>
+        <button type="button" class="save-btn ${canPass() ? "" : "disabled"}" id="libToTest" ${canPass() ? "" : "disabled"}>Тестке өту</button>
+      </div>`;
+    const sync = () => {
+      const tv = $("#libTimerVal");
+      const ring = $("#libTimerRing");
+      const rp = $("#libReadPct");
+      const rb = $("#libReadBar");
+      const end = $("#libEnd");
+      const btn = $("#libToTest");
+      const tog = $("#libTimerToggle");
+      if (tv) tv.textContent = libFmt(S.left);
+      if (ring) ring.style.setProperty("--p", `${Math.round(((S.total - S.left) / S.total) * 100)}%`);
+      if (rp) rp.textContent = `${Math.round(S.pct)}%`;
+      if (rb) rb.style.width = `${S.pct}%`;
+      if (end) end.textContent = canPass() ? "✓ Оқу аяқталды — тестке өтуге болады" : "Соңына дейін оқыңыз";
+      if (btn) {
+        btn.disabled = !canPass();
+        btn.classList.toggle("disabled", !canPass());
+      }
+      if (tog) tog.innerHTML = icon(S.running ? "pause" : "play_arrow");
+      $(".lib-session-timer")?.classList.toggle("paused", !S.running);
+      $(".lib-session-timer")?.classList.toggle("low", S.left <= 60);
+      if (!S.read && canPass()) {
+        S.read = true;
+        LIB.done[libKey(c, si, pi)] = true;
+        LIB.pagesDone += 1;
+        toast("Параграф оқылды");
+      }
+    };
+    const onScroll = () => {
+      const sc = $("#screenOverlay .content");
+      if (!sc) return;
+      const max = sc.scrollHeight - sc.clientHeight;
+      if (max <= 24) {
+        sync();
+        return;
+      }
+      S.pct = Math.max(S.pct, Math.min(100, (sc.scrollTop / max) * 100));
+      if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 12) S.pct = 100;
+      sync();
+    };
+    const tick = () => {
+      if (!$("#libSession")) {
+        clearInterval(S.timer);
+        return;
+      }
+      if (!S.running) return;
+      if (S.left > 0) {
+        S.left -= 1;
+        S.spent += 1;
+        if (S.spent % 60 === 0) LIB.minutesWeek += 1;
+      } else {
+        S.running = false;
+        toast("Фокус уақыты аяқталды");
+      }
+      sync();
+    };
+    pushScreen(
+      p.title,
+      build,
+      () => {
+        const sc = $("#screenOverlay .content");
+        sc?.addEventListener("scroll", onScroll, { passive: true });
+        $$(".rd-page img").forEach((img) => {
+          if (img.complete) onScroll();
+          else img.addEventListener("load", onScroll, { once: true });
+        });
+        requestAnimationFrame(onScroll);
+        clearInterval(S.timer);
+        S.timer = setInterval(tick, 1000);
+        $("#libTimerToggle").onclick = () => {
+          S.running = !S.running;
+          sync();
+        };
+        $("#libDoneMark").onclick = () => {
+          S.pct = 100;
+          S.read = true;
+          LIB.done[libKey(c, si, pi)] = true;
+          sync();
+          toast("Оқылды деп белгіленді");
+        };
+        $("#libToTest").onclick = () => {
+          if (!canPass()) return toast("Алдымен тарауды оқыңыз", "err");
+          clearInterval(S.timer);
+          LIB.done[libKey(c, si, pi)] = true;
+          openLibraryTrainer(c, sec.title);
+        };
+        sync();
+      },
+      { footer, screenCls: "lib-screen", cls: "lib-content rd-content" }
+    );
+  }
+
+  function openLibraryTrainer(c, topicTitle) {
+    const list = trainerList();
+    const t = list.find((x) => x.courseId === c.id) || list.find((x) => x.id === c.id) || { id: c.id, title: c.title, courseId: c.id };
+    toast(`Тренажер · ${topicTitle}`);
+    openPractice(t, topicTitle);
+  }
+
+  /* —— Профориентациялық тест (42 A/B) —— */
+  function openProforientTest() {
+    const Q = MOCK.proforient.questions;
+    const types = MOCK.proforient.types;
+    const T = {
+      step: "intro",
+      i: 0,
+      picks: Array(Q.length).fill(null),
+      done: false,
+      scores: { tech: 0, nature: 0, human: 0, sign: 0, art: 0 },
+    };
+    const answered = () => T.picks.filter((p) => p != null).length;
+    const finish = () => {
+      T.scores = { tech: 0, nature: 0, human: 0, sign: 0, art: 0 };
+      T.picks.forEach((pick, i) => {
+        if (pick == null) return;
+        const key = pick === "a" ? Q[i].ta : Q[i].tb;
+        T.scores[key] = (T.scores[key] || 0) + 1;
+      });
+      T.done = true;
+      T.step = "done";
+      const ranked = Object.entries(T.scores).sort((a, b) => b[1] - a[1]);
+      const top = ranked[0][0];
+      MOCK.proforientResult = {
+        scores: { ...T.scores },
+        top,
+        topName: types[top].short,
+        ranked: ranked.map(([k, v]) => ({ k, v, ...types[k] })),
+      };
+    };
+    const shortA = (s) => (s.includes("–") ? s.split("–")[0].trim() : s.split(".")[0].trim());
+    const build = () => {
+      if (T.step === "intro") {
+        return `
+          <div class="list-pad pf-intro">
+            <div class="pf-intro-ico">${icon("psychology", "material-icons-outlined")}</div>
+            <h2>Қалай тапсырасың</h2>
+            <ol class="pf-intro-list">
+              <li>Әр сұрақта <b>екі әрекет</b> немесе жұмыс түрі беріледі (A және B).</li>
+              <li>Өзіңе <b>көбірек ұнайтынын</b> таңда. «Қайсысын жақсы істеймін» емес — «қайсысын істесем қуанар едім».</li>
+              <li><b>Дұрыс не бұрыс жауап жоқ.</b> Шынайы таңдасаң, нәтиже нақтырақ шығады.</li>
+              <li>Екі нұсқадан <b>біреуін міндетті</b> таңда. Қиын болса: «қайсысын жалықпай істер едім?» деп сұра.</li>
+            </ol>
+            <p class="pf-intro-meta">42 сұрақ · шамамен 5–7 минут</p>
+            <button type="button" class="save-btn pf-intro-start" id="pfStartInline">Тестті бастау</button>
+          </div>`;
+      }
+      if (T.done) {
+        const R = MOCK.proforientResult;
+        const max = Math.max(...Object.values(R.scores), 1);
+        return `
+          <div class="list-pad pf-result">
+            <div class="pf-res-hero">
+              <span class="pf-res-ico">${icon("emoji_events", "material-icons-outlined")}</span>
+              <b>Сенің бағытың</b>
+              <h2>${R.ranked[0].name}</h2>
+              <p>${R.ranked[0].hint}</p>
+            </div>
+            <div class="pf-bars">
+              ${R.ranked
+                .map(
+                  (x) => `
+                <div class="pf-bar-row">
+                  <span class="pf-bar-lab"><i style="background:${x.color}"></i>${x.short}</span>
+                  <span class="pf-bar-track"><i style="width:${Math.round((x.v / max) * 100)}%;background:${x.color}"></i></span>
+                  <span class="pf-bar-n">${x.v}</span>
+                </div>`
+                )
+                .join("")}
+            </div>
+            <p class="pf-res-note">Нәтиже қызығушылыққа негізделген. Мамандық пен ЖОО тізімін төменнен қарай аласың.</p>
+          </div>`;
+      }
+      const q = Q[T.i];
+      return `
+        <div class="pf-quiz">
+          <div class="pf-quiz-top">
+            <span>${T.i + 1} / ${Q.length}</span>
+            <span>${answered()} жауап</span>
+          </div>
+          <div class="pf-quiz-bar"><i style="width:${((T.i + 1) / Q.length) * 100}%"></i></div>
+          <div class="pf-quiz-q">Қайсысы саған көбірек ұнайды?</div>
+          <button type="button" class="pf-opt ${T.picks[T.i] === "a" ? "on" : ""}" data-pf="a">
+            <span class="pf-opt-ltr">A</span>
+            <span class="pf-opt-txt"><b>${shortA(q.a)}</b><small>${q.a}</small></span>
+          </button>
+          <button type="button" class="pf-opt ${T.picks[T.i] === "b" ? "on" : ""}" data-pf="b">
+            <span class="pf-opt-ltr">B</span>
+            <span class="pf-opt-txt"><b>${shortA(q.b)}</b><small>${q.b}</small></span>
+          </button>
+        </div>`;
+    };
+    const footer = () => {
+      if (T.step === "intro")
+        return `<div class="sticky-foot"><button type="button" class="save-btn" id="pfStart">Тестті бастау</button></div>`;
+      if (T.done)
+        return `<div class="sticky-foot"><button type="button" class="save-btn" id="pfBack">Мамандыққа қайту</button></div>`;
+      const last = T.i === Q.length - 1;
+      return `
+        <div class="sticky-foot pf-foot">
+          <button type="button" class="pf-nav" id="pfPrev" ${T.i === 0 ? "disabled" : ""}>${icon("arrow_back")}</button>
+          <button type="button" class="save-btn" id="pfNext" ${T.picks[T.i] == null ? "disabled" : ""}>${last ? "Нәтиже" : "Келесі"}</button>
+        </div>`;
+    };
+    const startQuiz = () => {
+      T.step = "quiz";
+      paintStack();
+    };
+    pushScreen("Профориентация", build, () => {
+      $("#pfStart") && ($("#pfStart").onclick = startQuiz);
+      $("#pfStartInline") && ($("#pfStartInline").onclick = startQuiz);
+      $$("[data-pf]").forEach((b) => {
+        b.onclick = () => {
+          T.picks[T.i] = b.dataset.pf;
+          paintStack();
+        };
+      });
+      $("#pfPrev") &&
+        ($("#pfPrev").onclick = () => {
+          if (T.i > 0) {
+            T.i -= 1;
+            paintStack();
+          }
+        });
+      $("#pfNext") &&
+        ($("#pfNext").onclick = () => {
+          if (T.picks[T.i] == null) return toast("Алдымен A немесе B таңда", "err");
+          if (T.i < Q.length - 1) {
+            T.i += 1;
+            paintStack();
+          } else {
+            finish();
+            paintStack();
+          }
+        });
+      $("#pfBack") &&
+        ($("#pfBack").onclick = () => {
+          state.navStack.pop();
+          paintStack();
+        });
+    }, { footer, cls: "pf-content", screenCls: "pf-screen" });
+  }
+
   function bindService() {
     bindSearch("#svcSearch", (v) => {
       state.svc.q = v;
@@ -4977,20 +5659,7 @@
       };
     });
     bindTournament();
-    $("#profFilter") &&
-      ($("#profFilter").onclick = () => {
-        const isUni = state.svc.tab === "uni";
-        const values = uniq((isUni ? MOCK.universities : MOCK.specialities).map((r) => (isUni ? r.city : r.subjects)));
-        pickSheet(
-          isUni ? "Аймақ" : "Пәндер",
-          [{ value: null, label: isUni ? "Барлық аймақ" : "Барлық пәндер" }, ...values.map((v) => ({ value: v, label: v }))],
-          isUni ? state.svc.region : state.svc.subj,
-          (v) => {
-            state.svc[isUni ? "region" : "subj"] = v;
-            paintStack();
-          }
-        );
-      });
+    $("#openProforient") && ($("#openProforient").onclick = openProforientTest);
     $$("[data-spec]").forEach((b) => (b.onclick = () => openSpecDetail(MOCK.specialities.find((x) => x.code === b.dataset.spec))));
     $$("[data-uni]").forEach((b) => (b.onclick = () => openUniDetail(MOCK.universities.find((u) => u.code === b.dataset.uni))));
     $("#setGoal") && ($("#setGoal").onclick = openGoalSheet);
@@ -5052,6 +5721,7 @@
 
   function openService(id, title) {
     if (id === "games") return (state.navStack = []), openGames();
+    if (id === "library") return (state.navStack = []), openLibrary();
     state.svc = { id, tab: id === "professions" ? "spec" : "ent" };
     state.entSel = [...MOCK.entPicker.selected];
     state.entOpen = true;
@@ -5333,18 +6003,8 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     const me = MOCK.me;
     const L = PROFILE_T[state.lang] || PROFILE_T.ru;
     const inStaff = state.mode === "staff";
-    const accent = inStaff ? "#5B6EC2" : "#8B5CF6";
-    const staffToggle = me.canStaff
-      ? `
-      <div class="menu-block">
-        ${menuRow({
-          iconName: inStaff ? "school" : "admin_panel_settings",
-          title: inStaff ? L.back : L.admin,
-          accent,
-          action: "toggleStaff",
-        })}
-      </div>`
-      : "";
+    // оқушы гидінде / макетте админ-панель жоқ — staff-қа осыдан кіруге болмайды
+    const staffToggle = "";
 
     const el = $("#screenOverlay");
     el.hidden = false;
@@ -7109,12 +7769,13 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     if (!st) return "";
     // Фото — чемпионның өз профиль фотосы (профильді өзгертуде қояды); жоқ болса — аватары
     const photo = st.photo || (st.me || st.id === 0 ? MOCK.me.photo : null);
+    const kk = state.mode === "student" || state.lang === "kk";
     return `
       <div class="champ" data-student-id="${st.id}">
         <div class="champ-text">
-          <div class="champ-over">Чемпион прошлой недели</div>
+          <div class="champ-over">${kk ? "Өткен апта чемпионы" : "Чемпион прошлой недели"}</div>
           <div class="champ-name">${st.name}</div>
-          <div class="champ-sub">Чемпион · ${c.score} баллов</div>
+          <div class="champ-sub">${kk ? `Чемпион · ${c.score} балл` : `Чемпион · ${c.score} баллов`}</div>
           <div class="champ-week">${c.week}</div>
         </div>
         <div class="champ-pic">
@@ -7338,7 +7999,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   }
 
   /* —— Топ аналитикасы: бәрі таңдалған кезеңге (күн / апта / ай) байланысты —— */
-  const AN_TODAY = new Date(2026, 9, 3);
+  const AN_TODAY = new Date(2026, 10, 27); /* 2026-11-27 — скриншот күні */
   const dayKey = (d) => d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
   /** 0..1 тұрақты кездейсоқ сан */
   function rnd(...n) {
@@ -8617,14 +9278,14 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     const services = [
       { sub: "analytics", label: "Аналитика", img: "assets/v2/analyticsv2.png" },
       { sub: "efir", label: "Эфир", icon: "live_tv" },
-      { sub: "shop", label: "Магазин", img: "assets/v2/shopv2.png" },
+      { sub: "shop", label: "Дүкен", img: "assets/v2/shopv2.png" },
       { sub: "war", label: "Батл", img: "assets/tournament/battle_line.png", hot: "war" },
-      { sub: "tours", label: "Турниры", img: "assets/tournament/cup_line.png", hot: "cup" },
+      { sub: "tours", label: "Турнирлер", img: "assets/tournament/cup_line.png", hot: "cup" },
     ];
     return `
       ${bannerHtml()}
-      <div class="section-title">Сервисы</div>
-      <div class="service-grid">
+      <div class="section-title">Сервистер</div>
+      <div class="service-grid staff-svc">
         ${services
           .map(
             (s) => `
@@ -8637,7 +9298,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
           .join("")}
       </div>
       <div class="section-row" style="margin-top:4px">
-        <div class="section-title">Эфиры на сегодня</div>
+        <div class="section-title">Бүгінгі эфирлер</div>
         <button type="button" class="section-date" data-staff-sub="efir">${dmy(AN_TODAY)}</button>
       </div>
       <div class="today-wrap">
@@ -8654,7 +9315,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
               </button>`
                   )
                   .join("")
-              : `<div class="ga-csub">Сегодня эфиров нет</div>`
+              : `<div class="ga-csub" style="padding:18px 14px;text-align:center;color:#8a8d9c">Бүгін эфир жоқ</div>`
           }
         </div>
       </div>`;
@@ -9083,9 +9744,9 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
 
   const PLAY_SVG = `<svg class="ls-ico" viewBox="0 0 24 24" fill="none" stroke="#4FB1BA" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13l10-6.5z"/></svg>`;
   function lessonIcon(kind) {
-    return kind === "test"
-      ? `<span class="material-icons-outlined ls-ico" style="color:#5CB36D">help_outline</span>`
-      : PLAY_SVG;
+    if (kind === "test") return `<span class="material-icons-outlined ls-ico" style="color:#5CB36D">help_outline</span>`;
+    if (kind === "efir") return `<span class="material-icons-round ls-ico" style="color:#E07A3D">cell_tower</span>`;
+    return PLAY_SVG;
   }
 
   function newsThumb(t) {
@@ -9094,24 +9755,79 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
       return `<span class="news-thumb nt-light"><small class="nt-tag">#i4u</small><b>ҚАЗАҚСТАННЫҢ<br><em>ҮЗДІК</em><br><s>УНИВЕРСИТЕТТЕРІ</s></b><span class="nt-blob"></span></span>`;
     if (t.kind === "grants")
       return `<span class="news-thumb nt-light"><small class="nt-tag">#i4u</small><b>ЕҢ КӨП <em>ГРАНТ</em><br>БӨЛІНГЕН<br>МАМАНДЫҚТАР</b><span class="nt-coin"></span></span>`;
+    if (t.kind === "uni_burden")
+      return `<span class="news-thumb nt-dark" style="background:linear-gradient(145deg,#1a2744,#0d1528)"><b style="font-size:9px;line-height:1.25;padding:8px">УНИВЕРСИТЕТ:<br>АУЫРТПАШЫЛЫҚ ПА?</b></span>`;
+    if (t.kind === "high_score")
+      return `<span class="news-thumb nt-light" style="background:#f4f0e6;color:#1a1a1a"><b style="font-size:9px;line-height:1.3;padding:8px;font-family:Georgia,serif">Жоғарғы балл<br>алуға болады ма?</b></span>`;
+    if (t.kind === "stats")
+      return `<span class="news-thumb nt-dark" style="background:linear-gradient(145deg,#152038,#243a66)"><b style="font-size:10px;letter-spacing:1px;padding:8px">ЖАЙЛЫ<br>СТАТИСТИКА</b></span>`;
+    if (t.kind === "mistakes")
+      return `<span class="news-thumb nt-dark" style="background:linear-gradient(135deg,#6b2d7a,#c45a8a)"><b style="font-size:11px;padding:8px">Кедергі</b></span>`;
     return `<span class="news-thumb nt-dark"><span class="nt-search">i4U.kz</span><i></i><i></i></span>`;
+  }
+
+  function homeProgressHtml() {
+    const p = MOCK.homeProgress || {
+      entScore: 0,
+      entMax: 140,
+      goal: 120,
+      delta: -1,
+      weekDone: 0,
+      weekPlan: 45,
+      debt: 1516,
+      debtSubject: "Биология",
+    };
+    const pct = Math.max(0, Math.min(100, Math.round((p.entScore / p.entMax) * 100)));
+    const weekPct = p.weekPlan ? Math.round((p.weekDone / p.weekPlan) * 100) : 0;
+    const deltaCls = p.delta < 0 ? "down" : p.delta > 0 ? "up" : "";
+    const deltaTxt =
+      p.delta < 0 ? `↓ ${p.delta} бастапқыдан` : p.delta > 0 ? `↑ +${p.delta} бастапқыдан` : "өзгеріссіз";
+    return `
+      <div class="section-row hp-head">
+        <div class="section-title">${icon("insights", "material-icons-outlined")} Менің прогресім</div>
+        <button type="button" class="section-date" id="openHomeProgress">Толығырақ ></button>
+      </div>
+      <div class="hp-wrap">
+        <button type="button" class="hp-card" id="homeProgressCard">
+          <div class="hp-score-row">
+            <div class="hp-score"><b>${p.entScore}</b><span>/ ${p.entMax}</span></div>
+            <div class="hp-score-meta">
+              <small>ҰБТ сынағы</small>
+              <em class="hp-goal">Мақсат ${p.goal}</em>
+            </div>
+          </div>
+          <div class="hp-bar"><i style="width:${pct}%"></i><u style="left:${(p.goal / p.entMax) * 100}%"></u></div>
+          <div class="hp-delta-row">
+            <span class="hp-delta ${deltaCls}">${deltaTxt}</span>
+            <span class="hp-mini"><i style="width:${Math.max(pct, 4)}%"></i></span>
+          </div>
+          <div class="hp-week">
+            <div class="hp-week-top"><span>Осы апта жоспары</span><b>${p.weekDone}/${p.weekPlan} сабақ</b></div>
+            <div class="hp-week-bar"><i style="width:${weekPct}%"></i></div>
+            ${p.debt ? `<div class="hp-debt">${p.debt} қарыз · ${p.debtSubject}</div>` : ""}
+          </div>
+        </button>
+      </div>`;
   }
 
   function renderStudentHome() {
     const services = [
-      { id: "subjects", label: "Предметы", img: "assets/v2/subjectsv2.png" },
-      { id: "tests", label: "Тесты", img: "assets/v2/testv2.png" },
-      { id: "trainer", label: "Тренажёр", icon: "track_changes", color: "#E07A3D" },
-      { id: "professions", label: "Профессии", img: "assets/v2/profv2.png" },
+      { id: "subjects", label: "Пәндер", img: "assets/v2/subjectsv2.png" },
+      { id: "tests", label: "Тесттер", img: "assets/v2/testv2.png" },
+      { id: "trainer", label: "Тренажер", icon: "track_changes", color: "#E07A3D" },
+      { id: "professions", label: "Мамандық", img: "assets/v2/profv2.png" },
       { id: "analytics", label: "Аналитика", img: "assets/v2/analyticsv2.png" },
-      { id: "shop", label: "Магазин", img: "assets/v2/shopv2.png" },
+      { id: "shop", label: "Дүкен", img: "assets/v2/shopv2.png" },
       { id: "battle", label: "Батл", img: "assets/tournament/battle_line.png", hot: "war" },
-      { id: "tournament", label: "Турниры", img: "assets/tournament/cup_line.png", hot: "cup" },
+      { id: "tournament", label: "Турнирлер", img: "assets/tournament/cup_line.png", hot: "cup" },
       { id: "games", label: "Ойындар", img: "assets/tournament/games_line.png" },
+      { id: "library", label: "Кітапхана", icon: "menu_book", color: "#D4A24C" },
     ];
+    const more = Math.max(0, (MOCK.scheduleTodayMore || 4));
+    const dateLbl = MOCK.scheduleTodayLabel || "27.11 19 Апт.";
     return `
       ${bannerHtml()}
-      <div class="section-title">Сервисы</div>
+      <div class="section-title">Сервистер</div>
       <div class="service-grid">
         ${services
           .map(
@@ -9129,9 +9845,10 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
           )
           .join("")}
       </div>
-      <div class="section-row" style="margin-top:4px">
-        <div class="section-title">Расписание на сегодня</div>
-        <button type="button" class="section-date" id="openCoursesTab">02.10 4 Нед.</button>
+      ${homeProgressHtml()}
+      <div class="section-row" style="margin-top:8px">
+        <div class="section-title">Бүгінгі кесте</div>
+        <button type="button" class="section-date" id="openCoursesTab">${dateLbl}</button>
       </div>
       <div class="today-wrap">
         <div class="today-card">
@@ -9149,6 +9866,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
             </button>`
             )
             .join("")}
+          ${more ? `<button type="button" class="today-more" id="openCoursesTabMore">Тағы ${more}</button>` : ""}
         </div>
       </div>`;
   }
@@ -9162,9 +9880,17 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   const myName = () => `${MOCK.me.firstName} ${MOCK.me.lastName}`;
   const publishedNews = () => MOCK.news.filter((n) => (n.status || "published") === "published");
 
-  /** Басты беттегі баннерлер: тұрақты I4U баннері + баннер ретінде жарияланған жаңалықтар */
+  /** Басты беттегі баннерлер: турнир баннері (скрин) + тұрақты I4U + жаңалықтар */
   function bannerHtml() {
     const news = publishedNews().filter((n) => n.banner);
+    const tourFeat = `
+      <button type="button" class="banner-slide nb-slide tour-feat" data-btour="10" style="background:linear-gradient(125deg,#1a3a8f 0%,#2b5fd4 45%,#1e4bb8 100%)">
+        <span class="banner-logo">!4U</span>
+        <span class="nb-copy tour-feat-copy">
+          <b>100 ДАТАНЫ БІЛМЕЙ<br>ҚАҢТАР ҰБТ-ҒА КІРМЕ</b>
+          <small>🏆 I4U-ДАҒЫ АЛҒАШҚЫ ТУРНИР!<br>Турнир өтіп жатыр</small>
+        </span>
+      </button>`;
     const base = `
       <div class="banner-slide" id="openBanner">
         <span class="banner-logo">!4U</span>
@@ -9191,11 +9917,11 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     const tb = T.filter((t) => t.status !== "finished" && t.status !== "cancelled" && t.banners?.length).flatMap((t) =>
       t.banners.map((b) => `<button type="button" class="banner-slide nb-slide" data-btour="${t.id}" style="background-image:linear-gradient(90deg,rgba(0,0,0,.65),rgba(0,0,0,.05)),url(${b})"><span class="banner-logo">!4U</span><span class="nb-copy"><b>${t.title}</b><small>${t.status === "registration" ? `Тіркелу ашық · ${countdown(t.start) ? "басталуына " + countdown(t.start) : ""}` : "Турнир өтіп жатыр"}</small></span></button>`)
     );
-    const slides = [base, ...champ, ...tb, ...news.map((n) => newsBannerSlide(n, `data-news="${n.id}"`))];
+    const slides = [base, tourFeat, ...champ, ...tb, ...news.map((n) => newsBannerSlide(n, `data-news="${n.id}"`))];
     return `
       <div class="banner-wrap">
         <div class="banner-track banner-scroll" id="bannerTrack">${slides.join("")}</div>
-        <div class="banner-dots">${slides.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>
+        <div class="banner-dots">${slides.map((_, i) => `<i class="${i === 1 ? "on green" : ""}"></i>`).join("")}</div>
       </div>`;
   }
   function newsBannerSlide(n, attr = "") {
@@ -9209,6 +9935,10 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     const tr = $("#bannerTrack");
     clearInterval(bannerTimer);
     if (!tr) return;
+    /* Скриншоттағыдай турнир слайдынан бастау */
+    if (tr.children.length > 1) {
+      requestAnimationFrame(() => tr.scrollTo({ left: tr.clientWidth, behavior: "auto" }));
+    }
     // Автоматты ауысу: 4 секунд сайын келесі баннер
     bannerTimer = setInterval(() => {
       if (!document.body.contains(tr)) return clearInterval(bannerTimer);
@@ -9229,10 +9959,22 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
 
   function newsRow(n, extra = "") {
     const st = NEWS_ST[n.status || "published"];
+    const staffMeta = n.status && n.status !== "published" || extra.includes("nmine");
+    /* Студент лентасы — скриншоттағыдай: мұқаба үстінде, мәтін астында */
+    if (state.mode === "student" && !staffMeta) {
+      return `
+      <button type="button" class="news-feed-card" ${extra}>
+        ${n.img ? `<span class="nfc-cover" style="background:url(${n.img}) center/cover"></span>` : `<span class="nfc-cover">${newsThumb(n.thumb)}</span>`}
+        <span class="nfc-body">
+          <span class="nfc-title">${n.title}</span>
+          <span class="nfc-text">${n.body}</span>
+        </span>
+      </button>`;
+    }
     return `
       <button type="button" class="blog-row" ${extra}>
         <div style="flex:1;min-width:0">
-          ${n.status && n.status !== "published" || extra.includes("nmine") ? `<div class="nw-meta"><span class="nw-st ${st[0]}">${st[1]}</span>${n.banner ? `<span class="nw-st ban">${icon("view_carousel", "material-icons-outlined")}Баннер</span>` : ""}</div>` : ""}
+          ${staffMeta ? `<div class="nw-meta"><span class="nw-st ${st[0]}">${st[1]}</span>${n.banner ? `<span class="nw-st ban">${icon("view_carousel", "material-icons-outlined")}Баннер</span>` : ""}</div>` : ""}
           <div class="blog-title">${n.title}</div>
           <div class="blog-body">${n.body}</div>
           ${n.author ? `<div class="nw-author">${n.author}${n.date ? ` · ${n.date}` : ""}</div>` : ""}
@@ -9448,14 +10190,14 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
               <div class="group-name">${g.name}</div>
               <div class="group-course">${g.courseLabel}</div>
             </div>
-            <span class="pill">${g.studentsCount} ${plural(g.studentsCount, "ученик", "ученика", "учеников")}</span>
+            <span class="pill">${g.studentsCount} оқушы</span>
             <span class="chevron">${icon("keyboard_arrow_down")}</span>
           </div>
           <div class="group-body">
             ${championHtml(g)}
             <div class="rating-head">
               ${icon("emoji_events", "material-icons-outlined")}
-              <span class="label">Рейтинг за неделю</span>
+              <span class="label">Апталық рейтинг</span>
             </div>
             ${g.students.map((x, i) => renderRankRow(x, i === g.students.length - 1)).join("")}
           </div>
@@ -9535,7 +10277,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   }
 
   /* —— Курс: бөлімдер мен сабақтар —— */
-  const LESSON_KIND = { v: "video", t: "test", w: "weekly", f: "final" };
+  const LESSON_KIND = { v: "video", r: "reading", t: "test", w: "weekly", f: "final" };
   function courseItems(cc) {
     const flat = [];
     cc.sections.forEach((sec, si) =>
@@ -9547,6 +10289,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   }
   function kindIcon(kind) {
     if (kind === "video") return PLAY_SVG;
+    if (kind === "reading") return `<span class="material-icons-outlined ls-ico" style="color:#D4A24C">menu_book</span>`;
     if (kind === "test") return `<span class="material-icons-outlined ls-ico" style="color:#5CB36D">help_outline</span>`;
     if (kind === "weekly") return `<span class="material-icons-outlined ls-ico" style="color:#A05AD8">calendar_month</span>`;
     return `<span class="material-icons-outlined ls-ico" style="color:#E0604A">grid_on</span>`;
@@ -9554,6 +10297,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   function lessonAction(x) {
     if (x.state === "locked") return icon("lock", "material-icons-outlined lk");
     if (x.kind === "video") return `<span class="ln-act teal">Смотреть</span>`;
+    if (x.kind === "reading") return x.state === "done" ? `<span class="ln-act amber">Оқылды</span>` : `<span class="ln-act amber">Оқу</span>`;
     if (x.kind === "final") return `<span class="ln-act red">Модульный зачёт</span>`;
     return x.state === "done" ? `<span class="ln-act green">Результат</span>` : `<span class="ln-act green">Пройти тест</span>`;
   }
@@ -9620,6 +10364,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   function openLesson(c, cc, i) {
     const x = courseItems(cc)[i];
     if (x.kind === "video") openVideoLesson(c, cc, i);
+    else if (x.kind === "reading") openReadingLesson(c, cc, i);
     else openLessonTest(c, cc, i);
   }
 
@@ -9726,6 +10471,128 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
         sync();
       },
       { footer }
+    );
+  }
+
+  function openReadingLesson(c, cc, i) {
+    const x = courseItems(cc)[i];
+    const raw = (MOCK.readingLessons && MOCK.readingLessons[x.title]) || {
+      book: c.title,
+      chapter: cc.sections[x.si]?.title || "",
+      pages: "§",
+      minSec: 15,
+      paragraphs: ["Оқу материалы әзірленуде."],
+    };
+    const imgs = raw.images || [];
+    const R = {
+      pct: x.state === "done" ? 100 : 0,
+      read: x.state === "done",
+      sec: 0,
+      timer: null,
+      minSec: raw.minSec || 15,
+    };
+    const canPass = () => R.read || (R.pct >= 88 && R.sec >= R.minSec);
+    const bodyHtml = () => {
+      if (imgs.length) {
+        return `<div class="rd-pages">${imgs
+          .map(
+            (src, n) => `
+          <figure class="rd-page">
+            <img src="${src}" alt="Бет ${n + 1}" loading="${n < 2 ? "eager" : "lazy"}" />
+            <figcaption>${n + 1} / ${imgs.length}</figcaption>
+          </figure>`
+          )
+          .join("")}</div>`;
+      }
+      return `
+        <h2 class="rd-title">${x.title}</h2>
+        ${(raw.paragraphs || []).map((p) => `<p class="rd-p">${p}</p>`).join("")}`;
+    };
+    const build = () => `
+      <div class="reader ${imgs.length ? "reader-pdf" : ""}" id="reader">
+        <div class="rd-top">
+          <div class="rd-meta">
+            <span class="rd-book">${icon("menu_book", "material-icons-outlined")}<b>${raw.book}</b></span>
+            <span class="rd-sub">${raw.chapter}${raw.pages ? ` · ${raw.pages}` : ""}</span>
+          </div>
+          <div class="rd-prog"><i id="rdBar" style="width:${R.pct}%"></i></div>
+          <div class="rd-pct"><span id="rdPct">${Math.round(R.pct)}%</span> оқылды</div>
+        </div>
+        ${bodyHtml()}
+        <div class="rd-end" id="rdEnd">${canPass() ? "✓ Тарау оқылды — тестке өтуге болады" : "Соңына дейін оқыңыз"}</div>
+      </div>`;
+    const footer = () => `
+      <div class="sticky-foot lesson-foot">
+        <div class="rd-hint">${canPass() ? "Оқу аяқталды" : `Скролл ≥88% және кемі ${R.minSec} сек`}</div>
+        <button type="button" class="save-btn ${canPass() ? "" : "disabled"}" id="rdNext" ${canPass() ? "" : "disabled"}>Тестке өту</button>
+      </div>`;
+    const sync = () => {
+      const bar = $("#rdBar");
+      const pct = $("#rdPct");
+      const end = $("#rdEnd");
+      const btn = $("#rdNext");
+      const hint = $(".rd-hint");
+      if (bar) bar.style.width = `${R.pct}%`;
+      if (pct) pct.textContent = `${Math.round(R.pct)}%`;
+      if (end) end.textContent = canPass() ? "✓ Тарау оқылды — тестке өтуге болады" : "Соңына дейін оқыңыз";
+      if (hint) hint.textContent = canPass() ? "Оқу аяқталды" : `Скролл ≥88% және кемі ${R.minSec} сек`;
+      if (btn) {
+        btn.disabled = !canPass();
+        btn.classList.toggle("disabled", !canPass());
+      }
+      if (!R.read && canPass()) {
+        R.read = true;
+        toast("Кітап бөлімі оқылды");
+      }
+    };
+    const onScroll = () => {
+      const sc = $("#screenOverlay .content");
+      if (!sc) return;
+      const max = sc.scrollHeight - sc.clientHeight;
+      // суреттер жүктелмей тұрып қысқа биіктікке 100% қоймау
+      if (imgs.length && max <= 24) {
+        sync();
+        return;
+      }
+      if (max <= 8) R.pct = 100;
+      else {
+        R.pct = Math.max(R.pct, Math.min(100, (sc.scrollTop / max) * 100));
+        if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 12) R.pct = 100;
+      }
+      sync();
+    };
+    pushScreen(
+      x.title,
+      build,
+      () => {
+        const sc = $("#screenOverlay .content");
+        sc?.addEventListener("scroll", onScroll, { passive: true });
+        $$(".rd-page img").forEach((img) => {
+          if (img.complete) onScroll();
+          else img.addEventListener("load", onScroll, { once: true });
+        });
+        requestAnimationFrame(onScroll);
+        clearInterval(R.timer);
+        R.timer = setInterval(() => {
+          if (!$("#reader")) {
+            clearInterval(R.timer);
+            return;
+          }
+          R.sec += 1;
+          onScroll();
+        }, 1000);
+        $("#rdNext").onclick = () => {
+          if (!canPass()) {
+            toast("Алдымен тарауды соңына дейін оқыңыз", "err");
+            return;
+          }
+          clearInterval(R.timer);
+          if (i === cc.cur) awardOnce(`r:${c.id}:${x.title || i}`, 5, "Кітап бөлімі оқылды");
+          finishLesson(c, cc, i);
+        };
+        sync();
+      },
+      { footer, cls: "rd-content" }
     );
   }
 
@@ -9857,44 +10724,108 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     return many;
   }
 
+  function kindTag(kind) {
+    return kind === "test" ? "Тест" : kind === "efir" ? "Эфир" : "Видео";
+  }
+
+  function scheduleMonthHtml(S) {
+    const y = S.monthYear || 2026;
+    const m = S.monthIndex ?? 10;
+    const sel = S.selectedDay || 27;
+    const marked = new Set(S.markedDays || []);
+    const first = new Date(y, m, 1);
+    const startPad = (first.getDay() + 6) % 7; // Mon=0
+    const daysIn = new Date(y, m + 1, 0).getDate();
+    const prevIn = new Date(y, m, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < startPad; i++) cells.push({ n: prevIn - startPad + 1 + i, mute: true });
+    for (let d = 1; d <= daysIn; d++) cells.push({ n: d, mute: false, mark: marked.has(d), on: d === sel });
+    while (cells.length % 7) cells.push({ n: cells.length - startPad - daysIn + 1, mute: true });
+    const wd = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"];
+    const dayItems = S.items.filter((x) => x.day === sel || (sel === 27 && x.when === "today"));
+    return `
+      <div class="sch-cal">
+        <div class="sch-cal-wd">${wd.map((w) => `<span>${w}</span>`).join("")}</div>
+        <div class="sch-cal-grid">${cells
+          .map(
+            (c) =>
+              `<button type="button" class="sch-cal-day ${c.mute ? "mute" : ""} ${c.on ? "on" : ""} ${c.mark ? "dot" : ""}" ${c.mute ? "disabled" : `data-calday="${c.n}"`}>${c.n}</button>`
+          )
+          .join("")}</div>
+      </div>
+      <div class="sch-day-head">Жм, ${String(sel).padStart(2, "0")}.${String(m + 1).padStart(2, "0")}</div>
+      <div class="list-pad" style="padding-top:0">${dayItems.length ? dayItems.map((e) => scheduleCard(e)).join("") : `<div class="sch-empty">Бұл күні сабақ жоқ</div>`}</div>`;
+  }
+
+  function scheduleCard(e) {
+    const badge =
+      e.when === "today"
+        ? `<span class="sch-badge ok">Бүгін</span>`
+        : e.when === "overdue"
+          ? `<span class="sch-badge bad">Кешіккен</span>`
+          : `<span class="sch-badge">${e.when}</span>`;
+    return `
+      <button type="button" class="sch-card" data-lesson="${e.lesson}" data-course="${e.course}">
+        ${lessonIcon(e.kind)}
+        <div style="flex:1;min-width:0">
+          <div class="sch-course">${e.course}</div>
+          <div class="sch-lesson">${e.lesson}</div>
+          <div class="sch-tags"><span>${kindTag(e.kind)}</span><span>Апт. ${e.week}</span></div>
+        </div>
+        ${badge}
+      </button>`;
+  }
+
+  function scheduleWeekGrouped(items) {
+    const order = [];
+    const map = new Map();
+    items.forEach((e) => {
+      const k = e.dayKey || "Басқа";
+      if (!map.has(k)) {
+        map.set(k, []);
+        order.push(k);
+      }
+      map.get(k).push(e);
+    });
+    return order
+      .map(
+        (k) => `
+      <div class="sch-day-group">
+        <div class="sch-day-label">${k}</div>
+        ${map.get(k).map(scheduleCard).join("")}
+      </div>`
+      )
+      .join("");
+  }
+
   function renderSchedule() {
     const S = MOCK.schedule;
     const per = state.schedPeriod;
     const label = per === "day" ? S.day : per === "week" ? S.week : S.month;
-    const badge = (w) =>
-      w === "today"
-        ? `<span class="sch-badge ok">Сегодня</span>`
-        : w === "overdue"
-          ? `<span class="sch-badge bad">Просрочено</span>`
-          : `<span class="sch-badge">${w}</span>`;
     const items = S.items.filter((x) => x.period.includes(per));
     const f = state.schedFilter;
-    const card = (e) => `
-          <button type="button" class="sch-card" data-lesson="${e.lesson}" data-course="${e.course}">
-            ${lessonIcon(e.kind)}
-            <div style="flex:1;min-width:0">
-              <div class="sch-course">${e.course}</div>
-              <div class="sch-lesson">${e.lesson}</div>
-              <div class="sch-tags"><span>${e.kind === "test" ? "Тест" : "Видео"}</span><span>Нед. ${e.week}</span></div>
-            </div>
-            ${badge(e.when)}
-          </button>`;
     const stats = `
       <div class="sch-stats">
-        <button type="button" class="sch-stat ${f === "today" ? "on" : ""}" data-sfilter="today" style="--c:#5CB36D"><b>${S.stats.today}</b><span>Сегодня</span></button>
-        <button type="button" class="sch-stat ${f === "week" ? "on" : ""}" data-sfilter="week" style="--c:#6C7FD8"><b>${S.stats.week}</b><span>На неделе</span></button>
-        <button type="button" class="sch-stat ${f === "overdue" ? "on" : ""}" data-sfilter="overdue" style="--c:#E86B6B"><b>${S.stats.overdue}</b><span>Просрочено</span></button>
+        <button type="button" class="sch-stat ${f === "today" ? "on" : ""}" data-sfilter="today" style="--c:#5CB36D"><b>${S.stats.today}</b><span>Бүгін</span></button>
+        <button type="button" class="sch-stat ${f === "week" ? "on" : ""}" data-sfilter="week" style="--c:#6C7FD8"><b>${S.stats.week}</b><span>Аптада</span></button>
+        <button type="button" class="sch-stat ${f === "overdue" ? "on" : ""}" data-sfilter="overdue" style="--c:#E86B6B"><b>${S.stats.overdue}</b><span>Кешіккен</span></button>
       </div>`;
     if (f) {
       const list = f === "today" ? S.items.filter((x) => x.when === "today") : f === "week" ? S.weekList : S.overdueList;
-      const title = { today: "Уроки на сегодня", week: "Уроки на неделе", overdue: "Просроченные уроки" }[f];
+      const title = { today: "Бүгінгі сабақтар", week: "Аптадағы сабақтар", overdue: "Кешіккен сабақтар" }[f];
       return `${stats}
-        <div class="sch-list-head"><span>${title}</span><button type="button" id="toCalendar">К календарю</button></div>
-        <div class="list-pad" style="padding-top:0">${list.map(card).join("")}</div>`;
+        <div class="sch-list-head"><span>${title}</span><button type="button" id="toCalendar">Күнтізбеге</button></div>
+        <div class="list-pad" style="padding-top:0">${list.map(scheduleCard).join("")}</div>`;
     }
+    const body =
+      per === "month"
+        ? scheduleMonthHtml(S)
+        : per === "week"
+          ? scheduleWeekGrouped(items)
+          : items.map(scheduleCard).join("");
     return `${stats}
       <div class="seg-tabs seg-3 sch-seg">
-        ${[["day", "День"], ["week", "Неделя"], ["month", "Месяц"]]
+        ${[["day", "Күн"], ["week", "Апта"], ["month", "Ай"]]
           .map(([k, l]) => `<button type="button" data-period="${k}" class="${per === k ? "on" : ""}">${l}</button>`)
           .join("")}
       </div>
@@ -9903,15 +10834,15 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
         <b>${label}</b>
         <button type="button" class="sch-arrow" data-shift="1">${icon("chevron_right")}</button>
       </div>
-      <div class="list-pad" style="padding-top:0">${items.map(card).join("")}</div>`;
+      <div class="list-pad" style="padding-top:0">${body}</div>`;
   }
 
   function renderMyCourses() {
     const tab = state.courseSeg || "courses";
     return `
       <div class="seg-tabs courses-seg">
-        <button type="button" class="${tab === "courses" ? "on" : ""}" data-seg="courses">Курсы</button>
-        <button type="button" class="${tab === "schedule" ? "on" : ""}" data-seg="schedule">Расписание</button>
+        <button type="button" class="${tab === "courses" ? "on" : ""}" data-seg="courses">Курстар</button>
+        <button type="button" class="${tab === "schedule" ? "on" : ""}" data-seg="schedule">Кесте</button>
       </div>
       ${
         tab === "schedule"
@@ -9923,12 +10854,12 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
               <div class="purchase-top">
                 <div class="purchase-thumb">
                   ${posterHtml(c.poster)}
-                  <div class="purchase-days">Осталось ${c.days} ${plural(c.days, "день", "дня", "дней")}</div>
+                  <div class="purchase-days">${c.days} күн қалды</div>
                 </div>
                 <div style="flex:1;min-width:0;text-align:left">
                   <div class="purchase-title">${c.title}</div>
-                  <div class="purchase-meta">Всего ${c.total} ${plural(c.total, "урок", "урока", "уроков")}</div>
-                  <div class="purchase-meta">Пройдено ${c.done} ${plural(c.done, "урок", "урока", "уроков")}</div>
+                  <div class="purchase-meta">Барлығы ${c.total} сабақ</div>
+                  <div class="purchase-meta">Өтілген ${c.done} сабақ</div>
                 </div>
               </div>
               <div class="purchase-bar"><i style="width:${(c.done / c.total) * 100}%"></i></div>
@@ -9954,10 +10885,15 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
         <button type="button" class="appbar-profile" id="curatorAvatar">${icon("person")}</button>`;
     }
     if (state.mode === "student") {
-      const titles = ["Главная", "Новости", "Группы", "Мои курсы"];
+      const titles = ["Басты бет", "Жаңалықтар", "Топтар", "Менің курстарым"];
       const unread = MOCK.studentNotifs.filter((n) => !n.read).length;
+      const coinBtn =
+        state.tab === 0
+          ? `<button type="button" class="appbar-coins" id="openCoins" title="Монеталар">${COIN}<b>${wallet().coins.toLocaleString("ru-RU")}</b></button>`
+          : "";
       return `
-        <div class="appbar-title" style="flex:1">${titles[state.tab] || "Главная"}</div>
+        <div class="appbar-title" style="flex:1">${titles[state.tab] || "Басты бет"}</div>
+        ${coinBtn}
         <button type="button" class="appbar-bell" id="studentBell" title="Уведомления">${icon("notifications_none")}${unread ? `<i>${unread}</i>` : ""}</button>
         <button type="button" class="appbar-profile" id="curatorAvatar">${icon("person")}</button>`;
     }
@@ -9982,8 +10918,19 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
   }
 
   function render() {
-    $("#appbar").innerHTML = appbarHtml();
     const content = $("#content");
+    const live = tryLiveTab();
+    if (live && !state.navStack.length) {
+      setLiveChrome(true);
+      $("#appbar").innerHTML = "";
+      content.innerHTML = liveFaceHtml(live.src, live.spots);
+      bindLiveHs(content);
+      paintNavIcons();
+      return;
+    }
+
+    setLiveChrome(false);
+    $("#appbar").innerHTML = appbarHtml();
 
     if (state.profileStudent) {
       content.innerHTML = renderProfile(state.profileStudent);
@@ -10017,10 +10964,16 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
 
   function bindStudentContent() {
     $("#curatorAvatar")?.addEventListener("click", openUserProfile);
-    $("#openCoursesTab")?.addEventListener("click", () => {
+    const goSchedule = () => {
       state.courseSeg = "schedule";
       setTab(3);
-    });
+    };
+    $("#openCoursesTab")?.addEventListener("click", goSchedule);
+    $("#openCoursesTabMore")?.addEventListener("click", goSchedule);
+    const goProgress = () => openService("analytics", "Аналитика");
+    $("#openHomeProgress")?.addEventListener("click", goProgress);
+    $("#homeProgressCard")?.addEventListener("click", goProgress);
+    $("#openCoins")?.addEventListener("click", () => openService("shop", "Магазин"));
     $("#openBanner")?.addEventListener("click", () =>
       openInner("Баннер", `<div class="empty">Бір платформа — барлық пәндер</div>`)
     );
@@ -10092,10 +11045,17 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     });
     $("#toCalendar")?.addEventListener("click", () => {
       state.schedFilter = null;
+      state.schedPeriod = "month";
       render();
     });
+    $$("[data-calday]").forEach((btn) => {
+      btn.onclick = () => {
+        MOCK.schedule.selectedDay = Number(btn.dataset.calday);
+        render();
+      };
+    });
     $$("[data-shift]").forEach((btn) => {
-      btn.onclick = () => toast(btn.dataset.shift === "1" ? "Следующий период" : "Предыдущий период");
+      btn.onclick = () => toast(btn.dataset.shift === "1" ? "Келесі кезең" : "Алдыңғы кезең");
     });
   }
 
@@ -10297,6 +11257,35 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     const clamp = (v) => Math.min(1.6, Math.max(0.4, Math.round(v * 100) / 100));
     const stage = $("#phoneStage");
     const phone = $(".phone");
+    if (document.documentElement.classList.contains("embed")) {
+      view.x = 0;
+      view.y = 0;
+      view.scale = 1;
+      const fit = () => {
+        const ph = $(".phone");
+        if (!ph) return;
+        const iw = window.innerWidth || document.documentElement.clientWidth || 0;
+        const ih = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (iw < 8 || ih < 8) return;
+        const s = Math.min(iw / 390, ih / 844);
+        if (!(s > 0)) return;
+        ph.style.transform = `scale(${s})`;
+        ph.style.left = `${Math.max(0, (iw - 390 * s) / 2)}px`;
+        ph.style.top = `${Math.max(0, (ih - 844 * s) / 2)}px`;
+      };
+      const scheduleFit = () => {
+        fit();
+        requestAnimationFrame(fit);
+        setTimeout(fit, 50);
+        setTimeout(fit, 200);
+      };
+      scheduleFit();
+      window.addEventListener("resize", fit);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(fit).observe(document.documentElement);
+      }
+      return;
+    }
     $$("[data-zoom]").forEach((b) => (b.onclick = () => ((view.scale = clamp(view.scale + Number(b.dataset.zoom) * 0.1)), applyView())));
     $("#zoomReset").onclick = () => (Object.assign(view, { x: 0, y: 0, scale: 1 }), applyView());
     // Рамкадан (немесе «шоқыдан») ұстап жылжыту
@@ -10386,12 +11375,63 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     }
   }
 
+  function applyDeepLink() {
+    const q = new URLSearchParams(location.search);
+    if (q.get("embed") === "1" || q.get("embed") === "true") {
+      document.documentElement.classList.add("embed");
+      document.body.classList.add("embed");
+      // оқушы гиді: staff / админ-панель жоқ
+      if (state.mode !== "student") setMode("student");
+    }
+    const open = (q.get("open") || q.get("screen") || "").toLowerCase();
+    if (!open) return;
+    const go = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    const tab = (i, extra) => {
+      if (extra) Object.assign(state, extra);
+      setTab(i);
+    };
+    const svc = (id, title) => go(() => openService(id, title));
+    ({
+      home: () => tab(0),
+      progress: () => tab(0),
+      news: () => tab(1),
+      groups: () => tab(2),
+      group: () => tab(2),
+      courses: () => tab(3, { courseSeg: "courses" }),
+      schedule: () => tab(3, { courseSeg: "schedule", schedPeriod: "week" }),
+      schedule_month: () => tab(3, { courseSeg: "schedule", schedPeriod: "month" }),
+      shop: () => (tab(0), svc("shop", "Дүкен")),
+      battle: () => (tab(0), svc("battle", "Батл")),
+      tournament: () => (tab(0), svc("tournament", "Турнирлер")),
+      tourn: () => (tab(0), svc("tournament", "Турнирлер")),
+      games: () => (tab(0), go(() => openGames())),
+      trainer: () => (tab(0), svc("trainer", "Тренажер")),
+      analytics: () => (tab(0), svc("analytics", "Аналитика")),
+      subjects: () => (tab(0), svc("subjects", "Пәндер")),
+      tests: () => (tab(0), svc("tests", "Тесттер")),
+      ent: () => (tab(0), svc("tests", "Тесттер")),
+      professions: () => (tab(0), svc("professions", "Мамандық")),
+      profile: () => go(() => openUserProfile()),
+      coins: () => (tab(0), svc("shop", "Дүкен")),
+      ai: () => go(() => openCenterAction()),
+      lesson: () => tab(3, { courseSeg: "courses" }),
+      video: () => tab(3, { courseSeg: "courses" }),
+      efir: () => tab(0),
+      push: () => tab(0),
+    }[open] || (() => {}))();
+  }
+
   function init() {
     try {
       const p = JSON.parse(localStorage.getItem("prefs") || "{}");
       if (typeof p.dark === "boolean") state.darkTheme = p.dark;
       if (p.lang) state.lang = p.lang;
     } catch {}
+    const embed = new URLSearchParams(location.search).get("embed");
+    if (embed === "1" || embed === "true") {
+      document.documentElement.classList.add("embed");
+      document.body.classList.add("embed");
+    }
     initPhoneView();
     const week = currentIsoWeek();
     state.periodStart = week.start;
@@ -10436,6 +11476,7 @@ ${f(`S<sub>n</sub> = ${frac("a<sub>1</sub> + a<sub>n</sub>", "2")} · n`)}
     });
     // По умолчанию — студент; staff: .../mobile-mock/#staff
     setMode(location.hash === "#staff" ? "staff" : "student");
+    applyDeepLink();
     applyPrefs();
   }
 

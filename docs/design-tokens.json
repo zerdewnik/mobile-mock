@@ -78,6 +78,7 @@
     },
     "lessonKind": {
       "video": "#4FB1BA",
+      "reading": "#D4A24C",
       "test": "#5CB36D",
       "weekly": "#A05AD8",
       "final": "#E0604A"
