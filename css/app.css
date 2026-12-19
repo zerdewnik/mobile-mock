@@ -2052,6 +2052,10 @@ html[data-theme="light"] .libv2-shelf-board {
 
 /* —— Мамандық + профориентация —— */
 .pf-page { padding-top: 12px; padding-bottom: 28px; }
+.pf-top {
+  padding: 12px 15px 0;
+}
+.pf-top .pf-hero { margin-bottom: 4px; }
 .pf-hero {
   position: relative;
   width: 100%;

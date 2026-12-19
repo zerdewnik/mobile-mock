@@ -1194,8 +1194,9 @@
         (r) => matches(q, r.code, r.name, isUni ? r.city : r.subjects, isUni ? r.short : "") && (!filter || (isUni ? r.city : r.subjects) === filter)
       );
       const done = MOCK.proforientResult;
+      /* Бұрынғы құрылым: қойынды (Мамандықтар | ЖОО) + іздеу/сүзгі + бір тізім. Проф-тест тек үстінде. */
       return `
-        <div class="list-pad pf-page" style="padding-bottom:8px">
+        <div class="pf-top">
           <button type="button" class="pf-hero" id="openProforient">
             <span class="pf-hero-glow"></span>
             <span class="pf-hero-ico">${icon("psychology", "material-icons-outlined")}</span>
