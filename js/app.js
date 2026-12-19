@@ -1186,31 +1186,28 @@
         </div>`;
     }
     if (id === "professions") {
+      const isUni = tab === "uni";
       const q = state.svc.q || "";
-      const specs = MOCK.specialities.filter((r) => matches(q, r.code, r.name, r.subjects));
-      const unis = MOCK.universities.filter((r) => matches(q, r.code, r.name, r.city, r.short));
-      const done = MOCK.proforientResult;
+      const filter = isUni ? state.svc.region : state.svc.subj;
+      const all = isUni ? MOCK.universities : MOCK.specialities;
+      const rows = all.filter(
+        (r) => matches(q, r.code, r.name, isUni ? r.city : r.subjects, isUni ? r.short : "") && (!filter || (isUni ? r.city : r.subjects) === filter)
+      );
       return `
-        <div class="list-pad pf-page">
-          <button type="button" class="pf-hero" id="openProforient">
-            <span class="pf-hero-glow"></span>
-            <span class="pf-hero-ico">${icon("psychology", "material-icons-outlined")}</span>
-            <span class="pf-hero-body">
-              <b>Профориентациялық тест</b>
-              <small>42 сұрақ · екі нұсқаның бірін таңда · қызығушылығыңды анықта</small>
-              ${done ? `<span class="pf-hero-badge">Нәтиже дайын · ${done.topName}</span>` : `<span class="pf-hero-badge soft">5–7 мин</span>`}
-            </span>
-            <span class="material-icons-round pf-hero-chev">chevron_right</span>
-          </button>
-          <label class="prof-search pf-search">${icon("search")}<input id="svcSearch" placeholder="Мамандық немесе ЖОО іздеу" value="${q.replace(/"/g, "&quot;")}" /></label>
-          <div class="pf-sec">Мамандықтар · ${specs.length}</div>
-          <div class="guide-card prof-list">
-            ${specs.map(specRowHtml).join("") || `<div class="empty">Ничего не найдено</div>`}
+        <div class="seg-tabs">
+          <button type="button" data-svctab="spec" class="${!isUni ? "on" : ""}">Мамандықтар</button>
+          <button type="button" data-svctab="uni" class="${isUni ? "on" : ""}">ЖОО</button>
+        </div>
+        <div class="hub-head">
+          <div class="hub-title">${isUni ? "Жоғары оқу орындары" : "Мамандықтар"}</div>
+          <div class="hub-sub">Ресми деректер · ${rows.length}/${all.length}</div>
+          <div class="prof-tools">
+            <label class="prof-search">${icon("search")}<input id="svcSearch" placeholder="Код немесе атау бойынша іздеу" value="${q.replace(/"/g, "&quot;")}" /></label>
+            <button type="button" class="prof-drop" id="profFilter"><span>${filter || (isUni ? "Барлық аймақ" : "Барлық пәндер")}</span>${icon("expand_more")}</button>
           </div>
-          <div class="pf-sec">ЖОО · ${unis.length}</div>
-          <div class="guide-card prof-list">
-            ${unis.map(uniRowHtml).join("") || `<div class="empty">Ничего не найдено</div>`}
-          </div>
+        </div>
+        <div class="guide-card prof-list">
+          ${rows.map((r) => (isUni ? uniRowHtml(r) : specRowHtml(r))).join("") || `<div class="empty">Ничего не найдено</div>`}
         </div>`;
     }
     if (id === "tournament") {
@@ -5659,7 +5656,20 @@
       };
     });
     bindTournament();
-    $("#openProforient") && ($("#openProforient").onclick = openProforientTest);
+    $("#profFilter") &&
+      ($("#profFilter").onclick = () => {
+        const isUni = state.svc.tab === "uni";
+        const values = uniq((isUni ? MOCK.universities : MOCK.specialities).map((r) => (isUni ? r.city : r.subjects)));
+        pickSheet(
+          isUni ? "Аймақ" : "Пәндер",
+          [{ value: null, label: isUni ? "Барлық аймақ" : "Барлық пәндер" }, ...values.map((v) => ({ value: v, label: v }))],
+          isUni ? state.svc.region : state.svc.subj,
+          (v) => {
+            state.svc[isUni ? "region" : "subj"] = v;
+            paintStack();
+          }
+        );
+      });
     $$("[data-spec]").forEach((b) => (b.onclick = () => openSpecDetail(MOCK.specialities.find((x) => x.code === b.dataset.spec))));
     $$("[data-uni]").forEach((b) => (b.onclick = () => openUniDetail(MOCK.universities.find((u) => u.code === b.dataset.uni))));
     $("#setGoal") && ($("#setGoal").onclick = openGoalSheet);
