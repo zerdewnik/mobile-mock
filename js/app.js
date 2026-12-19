@@ -1193,7 +1193,20 @@
       const rows = all.filter(
         (r) => matches(q, r.code, r.name, isUni ? r.city : r.subjects, isUni ? r.short : "") && (!filter || (isUni ? r.city : r.subjects) === filter)
       );
+      const done = MOCK.proforientResult;
       return `
+        <div class="list-pad pf-page" style="padding-bottom:8px">
+          <button type="button" class="pf-hero" id="openProforient">
+            <span class="pf-hero-glow"></span>
+            <span class="pf-hero-ico">${icon("psychology", "material-icons-outlined")}</span>
+            <span class="pf-hero-body">
+              <b>Профориентациялық тест</b>
+              <small>42 сұрақ · екі нұсқаның бірін таңда · қызығушылығыңды анықта</small>
+              ${done ? `<span class="pf-hero-badge">Нәтиже дайын · ${done.topName}</span>` : `<span class="pf-hero-badge soft">5–7 мин</span>`}
+            </span>
+            <span class="material-icons-round pf-hero-chev">chevron_right</span>
+          </button>
+        </div>
         <div class="seg-tabs">
           <button type="button" data-svctab="spec" class="${!isUni ? "on" : ""}">Мамандықтар</button>
           <button type="button" data-svctab="uni" class="${isUni ? "on" : ""}">ЖОО</button>
@@ -5656,6 +5669,7 @@
       };
     });
     bindTournament();
+    $("#openProforient") && ($("#openProforient").onclick = openProforientTest);
     $("#profFilter") &&
       ($("#profFilter").onclick = () => {
         const isUni = state.svc.tab === "uni";
